@@ -219,7 +219,25 @@ export async function compileReimbursementPdf({ selectedRecords = [], options = 
   if (new Set(selectedRecords.map(reimbursementPeriodKey)).size !== 1) throw new Error('Pilih karyawan dari satu periode yang sama.');
   const types = TYPES.filter(([option]) => options[option] !== false);
   if (!types.length) throw new Error('Pilih minimal satu jenis lampiran.');
-  const records = selectedRecords.map(record => ({ ...record, nama: formatEmployeeName(record.nama) })).sort((a, b) => a.nama.localeCompare(b.nama, 'id') || String(a.nik).localeCompare(String(b.nik)) || String(a.id).localeCompare(String(b.id)));
+  // Preserve source order and keep every submission as its own attachment section.
+  const records = selectedRecords.map(record => ({ ...record, nama: formatEmployeeName(record.nama) }));
+  const nameKey = record => record.nama.trim().replace(/\s+/g, ' ').toLocaleLowerCase('id');
+  const nameCounts = new Map();
+  const occurrences = new Map();
+  records.forEach(record => nameCounts.set(nameKey(record), (nameCounts.get(nameKey(record)) || 0) + 1));
+  const roman = number => {
+    let result = '';
+    for (const [value, symbol] of [[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']]) {
+      while (number >= value) { result += symbol; number -= value; }
+    }
+    return result;
+  };
+  records.forEach(record => {
+    const key = nameKey(record);
+    const occurrence = (occurrences.get(key) || 0) + 1;
+    occurrences.set(key, occurrence);
+    record.displayName = nameCounts.get(key) > 1 ? `${record.nama} ${roman(occurrence)}` : record.nama;
+  });
   const pdf = await PDFDocument.create();
   const regular = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
@@ -342,16 +360,7 @@ export async function compileReimbursementPdf({ selectedRecords = [], options = 
     loaded.push({ record, docs });
   }
 
-  // Multiple submissions for one employee belong to one continuous attachment section.
-  const employeeMap = new Map();
-  for (const entry of loaded) {
-    const key = String(entry.record.nik || entry.record.nama).trim().toLowerCase()+'|'+(entry.record.reimbursement_edit?.mode || 'actual');
-    const existing = employeeMap.get(key);
-    if (!existing) employeeMap.set(key, entry);
-    else entry.docs.forEach(doc => {const target=existing.docs.find(existingDoc=>existingDoc.option===doc.option);if(target)target.assets.push(...doc.assets);else existing.docs.push(doc);});
-  }
-  const employees = [...employeeMap.values()];
-  employees.forEach(employee=>employee.docs.sort((a,b)=>TYPES.findIndex(type=>type[0]===a.option)-TYPES.findIndex(type=>type[0]===b.option)));
+  const employees = loaded;
 
   if (options.includeCover !== false) {
     let page, y;
@@ -371,13 +380,13 @@ export async function compileReimbursementPdf({ selectedRecords = [], options = 
     };
     startSummary(false);
     employees.forEach(({ record }, index) => {
-      const nameLines = wrap(record.nama, 235, bold, 10);
+      const nameLines = wrap(record.displayName, 235, bold, 10);
       const deptLines = wrap(record.departemen || '-', 223, regular, 10);
       const height = Math.max(nameLines.length, deptLines.length) * 14 + 32;
       if (y - height < 60) startSummary(true);
       if (index % 2 === 0) page.drawRectangle({ x: 36, y: y - height, width: 523, height, color: rgb(0.96, 0.98, 0.98) });
       text(page, index + 1, 44, y - 16, 25, 10);
-      const nameY = text(page, record.nama, 76, y - 16, 235, 10, bold);
+      const nameY = text(page, record.displayName, 76, y - 16, 235, 10, bold);
       text(page, `NIK: ${record.nik || '-'}`, 76, nameY - 2, 235, 9, regular, MUTED);
       const deptY = text(page, record.departemen || '-', 324, y - 16, 223, 10);
       text(page, `Site: ${record.site || '-'}`, 324, deptY - 2, 223, 9, regular, MUTED);
@@ -392,7 +401,7 @@ export async function compileReimbursementPdf({ selectedRecords = [], options = 
       for (const [index, item] of (units.length ? units : [null]).entries()) {
         const page = pdf.addPage(A4);
         page.drawRectangle({ x: 0, y: A4[1] - 8, width: A4[0], height: 8, color: TEAL });
-        let y = text(page, record.nama, 36, 800, 523, 16, bold, TEAL);
+        let y = text(page, record.displayName, 36, 800, 523, 16, bold, TEAL);
         y = text(page, `NIK: ${record.nik || '-'} | Site: ${record.site || '-'}`, 36, y - 4, 523, 10);
         y = text(page, `Departemen: ${record.departemen || '-'}`, 36, y - 2, 523, 10);
         y = text(page, period, 36, y - 3, 523, 9, regular, MUTED);

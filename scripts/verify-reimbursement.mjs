@@ -44,7 +44,7 @@ const blob=await compileReimbursementPdf({selectedRecords:[record],loadAttachmen
 const bytes=new Uint8Array(await blob.arrayBuffer());
 assert.equal((await PDFDocument.load(bytes)).getPageCount(),6);
 const duplicateBlob=await compileReimbursementPdf({selectedRecords:[record,{...record,id:'second-submission'}],loadAttachment});
-assert.equal((await PDFDocument.load(await duplicateBlob.arrayBuffer())).getPageCount(),9);
+assert.equal((await PDFDocument.load(await duplicateBlob.arrayBuffer())).getPageCount(),11);
 await assert.rejects(compileReimbursementPdf({selectedRecords:[record,{...record,periode_bulan:'Februari'}],loadAttachment}),/satu periode/);
 await assert.rejects(compileReimbursementPdf({selectedRecords:[record],loadAttachment:async()=>{throw new Error('akses ditolak');}}),/akses ditolak/);
 assert.equal(splitAttachmentUrls('https://drive.google.com/open?id=a, https://drive.google.com/open?id=b').length,2);
@@ -57,12 +57,34 @@ const {getDocument}=await import('pdfjs-dist/legacy/build/pdf.mjs');
 const fontPath = fileURLToPath(new URL('../node_modules/pdfjs-dist/standard_fonts/', import.meta.url)).replaceAll('\\', '/');
 const duplicateLoading=getDocument({data:new Uint8Array(await duplicateBlob.arrayBuffer()),standardFontDataUrl:fontPath});
 const duplicatePdf=await duplicateLoading.promise;
-const expectedOrder=[1,1,2,2,2,2,3,4];
+const expectedOrder=[1,2,2,3,4,1,2,2,3,4];
 for(let i=2;i<=duplicatePdf.numPages;i++) {
  const text=(await(await duplicatePdf.getPage(i)).getTextContent()).items.map(item=>item.str).join(' ');
  assert(text.includes(expectedOrder[i-2]+'. '));
+ assert(text.includes(record.nama.toLowerCase().replace(/\b\w/g, c=>c.toUpperCase()) + (i <= 6 ? ' I' : ' II')));
 }
+const summaryText=(await(await duplicatePdf.getPage(1)).getTextContent()).items.map(item=>item.str).join(' ');
+assert(summaryText.includes('Nama Panjang I'));
+assert(summaryText.includes('Nama Panjang II'));
 await duplicateLoading.destroy();
+// Non-alphabetical, interleaved duplicate submissions must retain source order.
+const orderedRecords=['ZULKIFLI','ANTOK SUBAKTI','ZULKIFLI','BUDI','ZULKIFLI'].map((nama,i)=>({...record,id:`order-${i}`,nama,nik:`000${i}`,url_boarding_pass:'',url_bukti_cuti:''}));
+const orderedBlob=await compileReimbursementPdf({selectedRecords:orderedRecords,options:{includeBuktiCuti:false,includeNotaBerangkat:false,includeNotaPulang:false},loadAttachment});
+const orderedTask=getDocument({data:new Uint8Array(await orderedBlob.arrayBuffer()),standardFontDataUrl:fontPath});
+const orderedPdf=await orderedTask.promise;
+assert.equal(orderedPdf.numPages,6);
+for(const [index,name] of ['Zulkifli I','Antok Subakti','Zulkifli II','Budi','Zulkifli III'].entries()) {
+ const text=(await(await orderedPdf.getPage(index+2)).getTextContent()).items.map(item=>item.str).join(' ');
+ assert(text.startsWith(name),text);
+}
+await fs.writeFile('tmp/pdfs/reimbursement/source-order.pdf',new Uint8Array(await orderedBlob.arrayBuffer()));
+for(const i of [1,4]) {
+ const page=await orderedPdf.getPage(i),viewport=page.getViewport({scale:1.3});
+ const canvas=createCanvas(Math.ceil(viewport.width),Math.ceil(viewport.height));
+ await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise;
+ await fs.writeFile(`tmp/pdfs/reimbursement/source-order-${i}.png`,canvas.toBuffer('image/png'));
+}
+await orderedTask.destroy();
 const loading=getDocument({data:bytes,standardFontDataUrl: fontPath}); const rendered=await loading.promise;
 for(let i=1;i<=rendered.numPages;i++) {
  const page=await rendered.getPage(i); const viewport=page.getViewport({scale:1.3});
