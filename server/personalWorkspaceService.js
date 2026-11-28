@@ -502,26 +502,26 @@ export function registerPersonalWorkspace(app, { query, authenticateToken }) {
     if (usePg) {
       const tasks = (
         await query(
-          `SELECT *,
-                  due_date::text as due_date,
-                  next_due_date::text as next_due_date,
-                  last_completed_date::text as last_completed_date
-           FROM personal_workspace_tasks
-           WHERE owner_nik = $1
-           ORDER BY is_pinned DESC,
-                    CASE status WHEN 'IN_PROGRESS' THEN 0 WHEN 'TODO' THEN 1 ELSE 2 END ASC,
-                    COALESCE(next_due_date, due_date, CURRENT_DATE) ASC,
-                    id DESC;`,
+          `SELECT t.*,
+                  t.due_date::text as due_date,
+                  t.next_due_date::text as next_due_date,
+                  t.last_completed_date::text as last_completed_date
+           FROM personal_workspace_tasks t
+           WHERE t.owner_nik = $1
+           ORDER BY t.is_pinned DESC,
+                    CASE t.status WHEN 'IN_PROGRESS' THEN 0 WHEN 'TODO' THEN 1 ELSE 2 END ASC,
+                    COALESCE(t.next_due_date, t.due_date, CURRENT_DATE) ASC,
+                    t.id DESC;`,
           [PERSONAL_WORKSPACE_OWNER_NIK]
         )
       ).rows;
 
       const journals = (
         await query(
-          `SELECT *, journal_date::text as journal_date
-           FROM personal_workspace_journals
-           WHERE owner_nik = $1
-           ORDER BY journal_date DESC, is_pinned DESC, created_at DESC;`,
+          `SELECT j.*, j.journal_date::text as journal_date
+           FROM personal_workspace_journals j
+           WHERE j.owner_nik = $1
+           ORDER BY j.journal_date DESC, j.is_pinned DESC, j.created_at DESC;`,
           [PERSONAL_WORKSPACE_OWNER_NIK]
         )
       ).rows;
@@ -1017,23 +1017,23 @@ export function registerPersonalWorkspace(app, { query, authenticateToken }) {
     if (usePg) {
       journals = (
         await query(
-          `SELECT *, journal_date::text as journal_date
-           FROM personal_workspace_journals
-           WHERE owner_nik = $1 AND journal_date >= $2::date AND journal_date <= $3::date
-           ORDER BY journal_date ASC, created_at ASC;`,
+          `SELECT j.*, j.journal_date::text as journal_date
+           FROM personal_workspace_journals j
+           WHERE j.owner_nik = $1 AND j.journal_date >= $2::date AND j.journal_date <= $3::date
+           ORDER BY j.journal_date ASC, j.created_at ASC;`,
           [PERSONAL_WORKSPACE_OWNER_NIK, startDate, endDate]
         )
       ).rows;
 
       tasks = (
         await query(
-          `SELECT *, due_date::text as due_date, next_due_date::text as next_due_date, last_completed_date::text as last_completed_date
-           FROM personal_workspace_tasks
-           WHERE owner_nik = $1
-             AND ((due_date >= $2::date AND due_date <= $3::date)
-               OR (last_completed_date >= $2::date AND last_completed_date <= $3::date)
-               OR is_recurring = TRUE)
-           ORDER BY COALESCE(last_completed_date, next_due_date, due_date) ASC;`,
+          `SELECT t.*, t.due_date::text as due_date, t.next_due_date::text as next_due_date, t.last_completed_date::text as last_completed_date
+           FROM personal_workspace_tasks t
+           WHERE t.owner_nik = $1
+             AND ((t.due_date >= $2::date AND t.due_date <= $3::date)
+               OR (t.last_completed_date >= $2::date AND t.last_completed_date <= $3::date)
+               OR t.is_recurring = TRUE)
+           ORDER BY COALESCE(t.last_completed_date, t.next_due_date, t.due_date) ASC;`,
           [PERSONAL_WORKSPACE_OWNER_NIK, startDate, endDate]
         )
       ).rows;
