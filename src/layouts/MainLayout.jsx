@@ -52,6 +52,7 @@ export function MainLayout() {
   function getNavItems(admin, personalOwner) {
     const items = [
       { label: 'Dashboard', path: '/', icon: Home },
+      { label: 'Calendar of Event', path: '/calendar', icon: Calendar },
       ...(personalOwner
         ? [{ label: 'Workspace & Jurnal Saya', path: '/my-workspace', icon: Sparkles }]
         : []),
@@ -90,7 +91,6 @@ export function MainLayout() {
           { label: 'Temuan & Sidak', path: '/catering/incidents' },
         ]
       },
-      { label: 'Calendar of Event', path: '/calendar', icon: Calendar },
       {
         label: 'Docs & Invoicing',
         icon: FileText,
