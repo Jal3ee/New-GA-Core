@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { toast } from 'sonner';
 import { useAuth } from '../context/AuthContext';
 import {
@@ -10,20 +10,20 @@ import {
 import * as XLSX from 'xlsx';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import {
-  CheckSquare, Repeat, BookOpen, Download, Sparkles, Clock, Calendar as CalendarIcon,
-  Plus, Trash2, Edit3, CheckCircle2, Flame, Paperclip, Pin,
-  Search, Play, Pause, RotateCcw, FileText, FileSpreadsheet,
-  Lock, ShieldCheck, ChevronLeft, ChevronRight, X, Archive,
-  Kanban, ArrowRight, ArrowLeft, Layers, Check
+  Repeat, BookOpen, Download, Clock, Calendar as CalendarIcon,
+  Plus, Trash2, Edit3, CheckCircle2, Paperclip,
+  Search, FileText, FileSpreadsheet,
+  Lock, ChevronLeft, ChevronRight, X, Archive,
+  Kanban, ArrowRight, ArrowLeft, Check, MoreHorizontal
 } from 'lucide-react';
 
 const RECURRENCE_OPTIONS = [
-  { value: 'NONE', label: 'Sekali Jalan (Non-Repetitif)', badge: 'One-Time' },
-  { value: 'DAILY', label: 'Setiap Hari (Harian)', badge: 'Setiap Hari' },
-  { value: 'WEEKLY', label: 'Seminggu Sekali (Hari Tertentu)', badge: 'Seminggu' },
-  { value: 'BIWEEKLY', label: 'Setiap 2 Minggu (Bi-Weekly)', badge: 'Setiap 2 Minggu' },
-  { value: 'MONTHLY', label: 'Setiap 1 Bulan (Tanggal Bulanan)', badge: 'Setiap 1 Bulan' },
-  { value: 'SPECIFIC_DATE', label: 'Tanggal Tertentu (Kalender Spesifik)', badge: 'Tanggal Tertentu' },
+  { value: 'NONE', label: 'Sekali Jalan', short: '1x' },
+  { value: 'DAILY', label: 'Setiap Hari', short: 'Harian' },
+  { value: 'WEEKLY', label: 'Setiap Minggu', short: 'Mingguan' },
+  { value: 'BIWEEKLY', label: 'Setiap 2 Minggu', short: '2 Mingguan' },
+  { value: 'MONTHLY', label: 'Setiap 1 Bulan', short: 'Bulanan' },
+  { value: 'SPECIFIC_DATE', label: 'Tanggal Tertentu', short: 'Tgl Tertentu' },
 ];
 
 const DAY_NAMES_ID = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
@@ -35,47 +35,15 @@ const CATEGORIES = [
   'Invoice & Finance',
   'Kontrak & Vendor',
   'Katering & Food Index',
-  'Executive & Strategis',
 ];
 
 const PRIORITIES = [
-  { value: 'URGENT', label: 'Urgent / Kritis', color: 'bg-rose-100 text-rose-700 border-rose-200' },
-  { value: 'HIGH', label: 'Tinggi (High)', color: 'bg-amber-100 text-amber-700 border-amber-200' },
-  { value: 'MEDIUM', label: 'Menengah (Medium)', color: 'bg-sky-100 text-sky-700 border-sky-200' },
-  { value: 'LOW', label: 'Rendah (Low)', color: 'bg-slate-100 text-slate-700 border-slate-200' },
+  { value: 'URGENT', label: 'Urgent', dot: 'bg-rose-500', badge: 'text-rose-700 bg-rose-50 border-rose-200' },
+  { value: 'HIGH', label: 'High', dot: 'bg-amber-500', badge: 'text-amber-700 bg-amber-50 border-amber-200' },
+  { value: 'MEDIUM', label: 'Medium', dot: 'bg-sky-500', badge: 'text-sky-700 bg-sky-50 border-sky-200' },
+  { value: 'LOW', label: 'Low', dot: 'bg-slate-400', badge: 'text-slate-600 bg-slate-50 border-slate-200' },
 ];
 
-const JOURNAL_TEMPLATES = [
-  {
-    name: 'Briefing & Pengawasan Harian GA',
-    title: 'Laporan Pengawasan Operasional Harian GA Core',
-    category: 'Operasional GA',
-    description:
-      '1. Ringkasan Operasional Hari Ini:\n- \n\n2. Pemeriksaan Mess, BHP & Katering:\n- \n\n3. Pengawasan Bus & Fuel (PT. TDK / PT. AMP):\n- \n\n4. Tindak Lanjut & Catatan Besok:\n- ',
-    tags: 'Daily-Briefing, Operasional, GA-Core',
-  },
-  {
-    name: 'Audit & Rekonsiliasi Stok / BHP',
-    title: 'Jurnal Audit Fisik & Rekonsiliasi BHP Mess',
-    category: 'Mess & BHP',
-    description:
-      '1. Site yang Diperiksa: LBCT / IDMG / SPCT\n2. Kesesuaian Stok Sistem vs Fisik:\n- \n3. Temuan Selisih / Anomali Pemakaian:\n- \n4. Rekomendasi Forecast Siklus Berikutnya:\n- ',
-    tags: 'BHP, Stock-Opname, Audit',
-  },
-  {
-    name: 'Evaluasi Vendor & SLA Kontrak',
-    title: 'Evaluasi Kinerja Vendor & Review SLA',
-    category: 'Kontrak & Vendor',
-    description:
-      '1. Nama Vendor / Mitra:\n2. Evaluasi Pencapaian SLA & Temuan Lapangan:\n- \n3. Keputusan & Berita Acara:\n- ',
-    tags: 'Vendor, SLA, Evaluasi',
-  },
-];
-
-/**
- * Cek apakah sebuah task dijadwalkan muncul pada tanggal tertentu (YYYY-MM-DD)
- * Digunakan untuk Calendar Overview & proyeksi otomatis pekerjaan repetitif
- */
 function isTaskScheduledOnDate(task, dateStr) {
   if (!task || !dateStr) return false;
   const effDue = task.next_due_date || task.due_date;
@@ -117,50 +85,29 @@ function isTaskScheduledOnDate(task, dateStr) {
   return false;
 }
 
-/**
- * Cek apakah sebuah task sudah jatuh hari/tanggalnya untuk otomatis masuk ke Kanban Aktif
- */
-function isTaskActiveInKanban(task, todayStr) {
-  if (!task) return false;
-  if (task.status === 'DONE' && !task.is_recurring) return false;
-  const effDue = task.next_due_date || task.due_date || todayStr;
-  // Masuk ke Kanban aktif jika sudah tiba pada hari/tanggalnya (<= hari ini) atau sedang dikerjakan (IN_PROGRESS)
-  return effDue <= todayStr || task.status === 'IN_PROGRESS';
-}
-
 export default function PersonalWorkspacePage() {
   const { user } = useAuth();
   const isOwner = isExclusiveOwnerUser(user);
 
-  // Main Tabs:
-  // 1. 'kanban'   -> Main Management Kanban (Otomatis masuk saat tiba hari/tanggal/repetitif, selesai -> masuk Arsip Harian)
-  // 2. 'calendar' -> Kalendar Jurnal & Overview Semua Task (Klik tanggal untuk lihat/isi jurnal & semua task)
-  // 3. 'archive'  -> Archive Harian & Pencatatan Sistem Detail
-  // 4. 'download' -> Download Materi Berdasarkan Rentang Tanggal
-  const [activeTab, setActiveTab] = useState('kanban');
-  const [loading, setLoading] = useState(true);
-  const [store, setStore] = useState({
-    tasks: [],
-    journals: [],
-    notes: { scratchpad_text: '', focus_goal_today: '', pomodoro_completed_today: 0 },
-  });
-
+  const [activeTab, setActiveTab] = useState('kanban'); // 'kanban' | 'calendar' | 'archive'
+  const [store, setStore] = useState({ tasks: [], journals: [], notes: {} });
   const [searchQuery, setSearchQuery] = useState('');
   const [draggedTask, setDraggedTask] = useState(null);
+  const [showUpcomingDrawer, setShowUpcomingDrawer] = useState(false);
 
-  // Calendar State (Month & Selected Date for Overview + Daily Journal + Archive)
+  const todayStr = useMemo(() => new Date().toISOString().slice(0, 10), []);
+  const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [calendarMonth, setCalendarMonth] = useState(() => {
     const now = new Date();
     return new Date(now.getFullYear(), now.getMonth(), 1);
   });
-  const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().slice(0, 10));
 
-  // Quick Add To-Do / Repetitive
+  // Inline Quick Add State
   const [quickTitle, setQuickTitle] = useState('');
   const [quickRecurrence, setQuickRecurrence] = useState('NONE');
   const [quickDueDate, setQuickDueDate] = useState(() => new Date().toISOString().slice(0, 10));
 
-  // Full Task Modal
+  // Modal: Task Settings
   const [taskModalOpen, setTaskModalOpen] = useState(false);
   const [taskForm, setTaskForm] = useState({
     id: null,
@@ -169,110 +116,55 @@ export default function PersonalWorkspacePage() {
     category: 'Operasional GA',
     priority: 'HIGH',
     status: 'TODO',
-    is_pinned: false,
     is_recurring: false,
-    recurrence_type: 'DAILY',
+    recurrence_type: 'NONE',
     dayOfWeek: new Date().getDay(),
     dayOfMonth: new Date().getDate(),
     specificDatesText: new Date().toISOString().slice(0, 10),
     due_date: new Date().toISOString().slice(0, 10),
     checklistText: '',
-    tagsText: 'Operasional, GA',
   });
 
-  // System-Assisted Completion & Daily Archive Modal (Triggered when moving to Selesai / Archive)
+  // Modal: Complete Task -> Archive Harian
   const [completeModal, setCompleteModal] = useState(null);
 
-  // Journal Form State
-  const [journalForm, setJournalForm] = useState(() => {
-    try {
-      const draft = localStorage.getItem('pw_journal_draft_0262210037');
-      if (draft) return JSON.parse(draft);
-    } catch {}
-    return {
-      id: null,
-      journal_date: new Date().toISOString().slice(0, 10),
-      title: '',
-      description: '',
-      category: 'Operasional GA',
-      mood: 'Productive',
-      tagsText: 'Harian, GA-Core',
-      attachments: [],
-      is_pinned: false,
-      is_highlight: false,
-    };
-  });
-  const [savingJournal, setSavingJournal] = useState(false);
-
-  // Range Download Center State
+  // Modal: Export / Download Materi Range
+  const [exportModalOpen, setExportModalOpen] = useState(false);
   const [exportRange, setExportRange] = useState(() => {
     const now = new Date();
     const firstDay = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10);
-    const today = now.toISOString().slice(0, 10);
-    return { startDate: firstDay, endDate: today };
+    return { startDate: firstDay, endDate: now.toISOString().slice(0, 10) };
   });
   const [rangeData, setRangeData] = useState({ journals: [], tasks: [], attachments: [] });
 
-  // Preview Attachment Modal
+  // Journal Form State
+  const [journalModalOpen, setJournalModalOpen] = useState(false);
+  const [journalForm, setJournalForm] = useState({
+    id: null,
+    journal_date: new Date().toISOString().slice(0, 10),
+    title: '',
+    description: '',
+    category: 'Operasional GA',
+    attachments: [],
+  });
+  const [savingJournal, setSavingJournal] = useState(false);
   const [previewAttachment, setPreviewAttachment] = useState(null);
 
-  // Pomodoro Timer
-  const [timerSeconds, setTimerSeconds] = useState(25 * 60);
-  const [timerRunning, setTimerRunning] = useState(false);
-
-  // Scratchpad
-  const [scratchpad, setScratchpad] = useState('');
-  const [focusGoal, setFocusGoal] = useState('');
-  const scratchpadTimerRef = useRef(null);
-
-  const todayStr = useMemo(() => new Date().toISOString().slice(0, 10), []);
-
-  const loadWorkspace = async (silent = false) => {
-    if (!isOwner) {
-      setLoading(false);
-      return;
-    }
-    if (!silent) setLoading(true);
+  const loadWorkspace = async () => {
+    if (!isOwner) return;
     try {
       const res = await personalWorkspaceApi.getBootstrap();
       if (res.ok && res.data) {
         setStore(res.data);
-        setScratchpad(res.data.notes?.scratchpad_text || '');
-        setFocusGoal(res.data.notes?.focus_goal_today || '');
       }
     } catch (err) {
-      toast.error('Gagal memuat Personal Workspace: ' + err.message);
-    } finally {
-      if (!silent) setLoading(false);
+      toast.error('Gagal memuat data: ' + err.message);
     }
   };
 
   useEffect(() => {
     loadWorkspace();
   }, [isOwner]);
-
-  useEffect(() => {
-    try {
-      if (!journalForm.id) {
-        localStorage.setItem('pw_journal_draft_0262210037', JSON.stringify(journalForm));
-      }
-    } catch {}
-  }, [journalForm]);
-
-  useEffect(() => {
-    if (!timerRunning) return;
-    const interval = setInterval(() => {
-      setTimerSeconds((prev) => {
-        if (prev <= 1) {
-          setTimerRunning(false);
-          toast.success('Sesi Fokus 25 Menit Selesai!');
-          return 25 * 60;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [timerRunning]);
 
   const fetchRangeMaterials = async (start = exportRange.startDate, end = exportRange.endDate) => {
     if (!isOwner) return;
@@ -281,35 +173,19 @@ export default function PersonalWorkspacePage() {
       if (res.ok && res.data) {
         setRangeData(res.data);
       }
-    } catch (err) {
-      toast.error('Gagal mengambil materi rentang tanggal: ' + err.message);
-    }
+    } catch {}
   };
 
   useEffect(() => {
-    if (isOwner && activeTab === 'download') {
+    if (isOwner && (exportModalOpen || activeTab === 'archive')) {
       fetchRangeMaterials(exportRange.startDate, exportRange.endDate);
     }
-  }, [activeTab, exportRange.startDate, exportRange.endDate, isOwner]);
-
-  const handleScratchpadChange = (newText, newGoal = focusGoal) => {
-    setScratchpad(newText);
-    setFocusGoal(newGoal);
-    clearTimeout(scratchpadTimerRef.current);
-    scratchpadTimerRef.current = setTimeout(async () => {
-      try {
-        await personalWorkspaceApi.saveNotes({
-          scratchpad_text: newText,
-          focus_goal_today: newGoal,
-        });
-      } catch {}
-    }, 700);
-  };
+  }, [exportModalOpen, activeTab, exportRange.startDate, exportRange.endDate, isOwner]);
 
   // ====================================================================
-  // KANBAN BOARD COLUMNS & AUTOMATIC SCHEDULING LOGIC
+  // KANBAN DATA GROUPING
   // ====================================================================
-  const kanbanData = useMemo(() => {
+  const kanban = useMemo(() => {
     const all = (store.tasks || []).filter((t) => {
       if (!searchQuery) return true;
       const q = searchQuery.toLowerCase();
@@ -320,89 +196,76 @@ export default function PersonalWorkspacePage() {
       );
     });
 
-    // 1. Terjadwal / Menunggu Hari & Tanggal (Scheduled Queue: due_date > hari ini & status == TODO)
-    const scheduledFuture = all.filter(
+    const todo = all.filter(
+      (t) => t.status === 'TODO' && (t.next_due_date || t.due_date || todayStr) <= todayStr
+    );
+    const inProgress = all.filter((t) => t.status === 'IN_PROGRESS');
+    const upcoming = all.filter(
       (t) => t.status !== 'DONE' && t.status !== 'IN_PROGRESS' && (t.next_due_date || t.due_date || todayStr) > todayStr
     );
 
-    // 2. Kolom Kanban 1: Antrian Aktif Hari Ini (TODO & sudah masuk hari/tanggalnya <= hari ini)
-    const activeTodo = all.filter(
-      (t) => t.status === 'TODO' && (t.next_due_date || t.due_date || todayStr) <= todayStr
-    );
-
-    // 3. Kolom Kanban 2: Sedang Dikerjakan (IN_PROGRESS)
-    const inProgress = all.filter((t) => t.status === 'IN_PROGRESS');
-
-    // 4. Kolom Kanban 3: Selesai & Masuk Archive Harian (Diselesaikan pada tanggal terpilih / hari ini)
-    // Menggabungkan one-time task yang DONE hari ini, repetitive task yang selesai hari ini, serta jurnal arsip otomatis hari ini
-    const archivedLogsToday = [];
+    const doneToday = [];
     all.forEach((t) => {
       const hist = Array.isArray(t.completion_history) ? t.completion_history : [];
       hist.forEach((h) => {
-        if (h.date === selectedDate) {
-          archivedLogsToday.push({
+        if (h.date === todayStr) {
+          doneToday.push({
             taskId: t.id,
             title: t.title,
             category: t.category,
-            priority: t.priority,
             is_recurring: t.is_recurring,
             recurrence_type: t.recurrence_type,
             next_due_date: t.next_due_date,
-            streak_count: t.streak_count,
             completed_at: h.completed_at,
             date: h.date,
             note: h.note,
-            checklist: t.checklist || [],
           });
         }
       });
-      if (t.status === 'DONE' && t.last_completed_date === selectedDate && !hist.some((h) => h.date === selectedDate)) {
-        archivedLogsToday.push({
+      if (t.status === 'DONE' && t.last_completed_date === todayStr && !hist.some((h) => h.date === todayStr)) {
+        doneToday.push({
           taskId: t.id,
           title: t.title,
           category: t.category,
-          priority: t.priority,
           is_recurring: t.is_recurring,
           recurrence_type: t.recurrence_type,
           next_due_date: t.next_due_date,
-          streak_count: t.streak_count,
           completed_at: t.updated_at,
-          date: selectedDate,
-          note: 'Terselesaikan & masuk arsip harian.',
-          checklist: t.checklist || [],
+          date: todayStr,
+          note: 'Diselesaikan & masuk arsip harian.',
         });
       }
     });
 
-    return {
-      scheduledFuture,
-      activeTodo,
-      inProgress,
-      archivedLogsToday,
-    };
-  }, [store.tasks, searchQuery, todayStr, selectedDate]);
+    return { todo, inProgress, doneToday, upcoming };
+  }, [store.tasks, searchQuery, todayStr]);
 
-  // Semua Riwayat Arsip Harian Terkelompok per Tanggal
-  const dailyArchivesByDate = useMemo(() => {
+  // ====================================================================
+  // DAILY ARCHIVES GROUPED BY DATE (TASKS + JOURNALS)
+  // ====================================================================
+  const dailyArchives = useMemo(() => {
     const map = new Map();
+
     (store.tasks || []).forEach((t) => {
       const hist = Array.isArray(t.completion_history) ? t.completion_history : [];
       hist.forEach((h) => {
         const d = h.date || todayStr;
+        if (d < exportRange.startDate || d > exportRange.endDate) return;
         const list = map.get(d) || [];
         list.push({
-          type: 'TASK_ARCHIVE',
-          id: `${t.id}_${h.completed_at}`,
-          taskId: t.id,
+          type: 'TASK',
+          id: `t_${t.id}_${h.completed_at}`,
           date: d,
-          completed_at: h.completed_at,
+          time: h.completed_at
+            ? new Date(h.completed_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+            : '',
           title: t.title,
           category: t.category,
-          priority: t.priority,
           is_recurring: t.is_recurring,
           recurrence_type: t.recurrence_type,
           next_due_date: t.next_due_date,
-          note: h.note,
+          content: h.note,
+          attachments: [],
         });
         map.set(d, list);
       });
@@ -410,18 +273,21 @@ export default function PersonalWorkspacePage() {
 
     (store.journals || []).forEach((j) => {
       const d = j.journal_date || todayStr;
+      if (d < exportRange.startDate || d > exportRange.endDate) return;
       const list = map.get(d) || [];
       list.push({
-        type: 'JOURNAL_ENTRY',
+        type: 'JOURNAL',
         id: `j_${j.id}`,
         journalId: j.id,
+        rawJournal: j,
         date: d,
-        completed_at: j.created_at,
+        time: j.created_at
+          ? new Date(j.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+          : '',
         title: j.title,
         category: j.category,
-        description: j.description,
-        attachments: j.attachments || [],
-        tags: j.tags || [],
+        content: j.description,
+        attachments: Array.isArray(j.attachments) ? j.attachments : [],
       });
       map.set(d, list);
     });
@@ -429,24 +295,21 @@ export default function PersonalWorkspacePage() {
     return Array.from(map.entries())
       .sort((a, b) => b[0].localeCompare(a[0]))
       .map(([date, items]) => ({ date, items }));
-  }, [store.tasks, store.journals, todayStr]);
+  }, [store.tasks, store.journals, todayStr, exportRange.startDate, exportRange.endDate]);
 
   // ====================================================================
-  // CALENDAR GRID GENERATOR (UNTUK OVERVIEW SEMUA TASK & JURNAL HARIAN)
+  // MONTHLY CALENDAR CELLS
   // ====================================================================
   const calendarGrid = useMemo(() => {
     const year = calendarMonth.getFullYear();
     const month = calendarMonth.getMonth();
-    const firstDayOfMonth = new Date(year, month, 1);
-    const lastDayOfMonth = new Date(year, month + 1, 0);
-
-    const startOffset = firstDayOfMonth.getDay(); // 0 (Sun) - 6 (Sat)
-    const totalDays = lastDayOfMonth.getDate();
+    const firstDay = new Date(year, month, 1);
+    const lastDay = new Date(year, month + 1, 0);
+    const startOffset = firstDay.getDay();
+    const totalDays = lastDay.getDate();
 
     const cells = [];
-    for (let i = 0; i < startOffset; i++) {
-      cells.push(null);
-    }
+    for (let i = 0; i < startOffset; i++) cells.push(null);
 
     for (let day = 1; day <= totalDays; day++) {
       const dStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
@@ -470,76 +333,46 @@ export default function PersonalWorkspacePage() {
     }
 
     return {
-      monthLabel: firstDayOfMonth.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' }),
+      monthLabel: firstDay.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' }),
       cells,
     };
   }, [calendarMonth, store.tasks, store.journals, todayStr, selectedDate]);
 
   // ====================================================================
-  // SYSTEM-ASSISTED AUTO DETAILED RECORD GENERATOR
+  // ACTIONS & HANDLERS
   // ====================================================================
-  const openSystemAssistedArchiveModal = (task) => {
+  const openSystemArchiveModal = (task) => {
     const nowTime = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-    const doneSteps = (task.checklist || []).filter((c) => c.done).map((c) => `✓ ${c.text}`);
-    const pendingSteps = (task.checklist || []).filter((c) => !c.done).map((c) => `✓ ${c.text} (Diselesaikan)`);
-    const allStepsText = [...doneSteps, ...pendingSteps].join('\n');
-
-    const autoSystemSummary = [
-      `[PENCATATAN SISTEM OTOMATIS — ${todayStr} Pukul ${nowTime} WITA]`,
-      `• Pekerjaan: ${task.title}`,
-      `• Kategori & Prioritas: ${task.category || 'Operasional GA'} (${task.priority || 'HIGH'})`,
-      task.is_recurring
-        ? `• Tipe Jadwal: Kerjaan Repetitif (${task.recurrence_type}) — Streak ke-${(Number(task.streak_count) || 0) + 1}`
-        : `• Tipe Jadwal: Tugas Terjadwal (${task.due_date || todayStr})`,
-      allStepsText ? `• Rincian Checklist Terverifikasi:\n${allStepsText}` : null,
-      `• Evaluasi & Catatan Pelaksanaan: Pekerjaan telah dituntaskan sesuai SOP dan diarsipkan ke dalam Archive Harian.`,
+    const steps = (task.checklist || []).map((c) => `✓ ${c.text}`).join('\n');
+    const autoText = [
+      `Diselesaikan pada ${todayStr} pukul ${nowTime} WITA.`,
+      task.is_recurring ? `Rutinitas (${task.recurrence_type}) — Siklus ke-${(Number(task.streak_count) || 0) + 1}.` : null,
+      steps ? `Checklist:\n${steps}` : null,
     ]
       .filter(Boolean)
       .join('\n');
 
     setCompleteModal({
       task,
-      note: autoSystemSummary,
+      note: autoText,
       createJournal: true,
     });
   };
 
-  // Move Task between Kanban Columns
-  const handleMoveKanbanStatus = async (task, targetStatus) => {
+  const handleMoveStatus = async (task, targetStatus) => {
     if (targetStatus === 'DONE') {
-      openSystemAssistedArchiveModal(task);
+      openSystemArchiveModal(task);
       return;
     }
     try {
       await personalWorkspaceApi.quickPatchTask(task.id, { status: targetStatus });
-      toast.success(
-        targetStatus === 'IN_PROGRESS'
-          ? `"${task.title}" dipindahkan ke Sedang Dikerjakan`
-          : `"${task.title}" dikembalikan ke Antrian To-Do`
-      );
-      loadWorkspace(true);
+      loadWorkspace();
     } catch (err) {
       toast.error(err.message);
     }
   };
 
-  // Pull a future scheduled task into today's active Kanban immediately
-  const handlePullToKanbanToday = async (task) => {
-    try {
-      await personalWorkspaceApi.saveTask({
-        ...task,
-        due_date: todayStr,
-        status: 'TODO',
-      });
-      toast.success(`"${task.title}" dimasukkan ke Kanban Aktif Hari Ini`);
-      loadWorkspace(true);
-    } catch (err) {
-      toast.error(err.message);
-    }
-  };
-
-  // Quick Add Task Handler
-  const handleQuickAddTask = async (e) => {
+  const handleQuickAdd = async (e) => {
     e.preventDefault();
     if (!quickTitle.trim()) return;
     try {
@@ -563,30 +396,24 @@ export default function PersonalWorkspacePage() {
       setQuickTitle('');
       toast.success(
         (quickDueDate || todayStr) <= todayStr
-          ? 'Tugas berhasil dibuat & langsung masuk ke Kanban Aktif!'
-          : `Tugas dijadwalkan untuk ${quickDueDate} & akan otomatis masuk ke Kanban saat tiba harinya.`
+          ? 'Task ditambahkan ke To-Do hari ini'
+          : `Task dijadwalkan untuk ${quickDueDate} (otomatis masuk Kanban saat tiba tanggalnya)`
       );
-      loadWorkspace(true);
+      loadWorkspace();
     } catch (err) {
       toast.error(err.message);
     }
   };
 
-  // Full Save Task Modal Handler
   const handleSaveTaskModal = async (e) => {
     e.preventDefault();
-    if (!taskForm.title.trim()) return toast.warning('Judul pekerjaan wajib diisi');
+    if (!taskForm.title.trim()) return toast.warning('Judul task wajib diisi');
 
     const checklistArr = String(taskForm.checklistText || '')
       .split('\n')
-      .map((line) => line.trim())
+      .map((l) => l.trim())
       .filter(Boolean)
       .map((text, idx) => ({ id: `chk_${Date.now()}_${idx}`, text, done: false }));
-
-    const tagsArr = String(taskForm.tagsText || '')
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean);
 
     const specificDates = String(taskForm.specificDatesText || '')
       .split(',')
@@ -603,7 +430,6 @@ export default function PersonalWorkspacePage() {
         category: taskForm.category,
         priority: taskForm.priority,
         status: taskForm.status,
-        is_pinned: taskForm.is_pinned,
         is_recurring: isRec,
         recurrence_type: taskForm.recurrence_type,
         recurrence_config: {
@@ -617,54 +443,42 @@ export default function PersonalWorkspacePage() {
             ? specificDates[0]
             : taskForm.due_date,
         checklist: checklistArr,
-        tags: tagsArr,
       });
-      toast.success(
-        taskForm.id
-          ? 'Pengaturan jadwal & tugas berhasil diperbarui'
-          : 'Tugas terjadwal / repetitif berhasil disimpan'
-      );
+      toast.success('Task berhasil disimpan');
       setTaskModalOpen(false);
-      loadWorkspace(true);
+      loadWorkspace();
     } catch (err) {
       toast.error(err.message);
     }
   };
 
-  // Confirm Complete Task -> Move to Daily Archive & Advance Next Recurring Schedule
-  const handleConfirmCompleteTask = async (e) => {
+  const handleConfirmComplete = async (e) => {
     e.preventDefault();
     if (!completeModal) return;
     try {
       const res = await personalWorkspaceApi.completeTask(completeModal.task.id, {
         note: completeModal.note,
         create_journal_entry: completeModal.createJournal,
-        completion_date: selectedDate || todayStr,
+        completion_date: todayStr,
       });
-      if (completeModal.task.is_recurring) {
-        toast.success(
-          `Masuk Archive Harian! Siklus repetitif berikutnya otomatis dijadwalkan ke ${res.data.next_due_date}`
-        );
-      } else {
-        toast.success('Tugas selesai & berhasil masuk ke Archive Harian dengan pencatatan detail!');
-      }
+      toast.success(
+        completeModal.task.is_recurring
+          ? `Tersimpan di Archive Harian! Jadwal berikutnya: ${res.data.next_due_date}`
+          : 'Selesai & tercatat di Archive Harian'
+      );
       setCompleteModal(null);
-      loadWorkspace(true);
+      loadWorkspace();
     } catch (err) {
       toast.error(err.message);
     }
   };
 
-  const handleToggleChecklistItem = async (task, itemId) => {
-    const updatedChecklist = (task.checklist || []).map((c) =>
-      c.id === itemId ? { ...c, done: !c.done } : c
-    );
+  const handleToggleChecklist = async (task, itemId) => {
+    const updated = (task.checklist || []).map((c) => (c.id === itemId ? { ...c, done: !c.done } : c));
     try {
-      await personalWorkspaceApi.quickPatchTask(task.id, { checklist: updatedChecklist });
-      loadWorkspace(true);
-    } catch (err) {
-      toast.error(err.message);
-    }
+      await personalWorkspaceApi.quickPatchTask(task.id, { checklist: updated });
+      loadWorkspace();
+    } catch {}
   };
 
   const handleAddJournalFiles = async (e) => {
@@ -673,12 +487,12 @@ export default function PersonalWorkspacePage() {
     const added = [];
     for (const file of files) {
       if (file.size > 5 * 1024 * 1024) {
-        toast.error(`Ukuran ${file.name} melebihi batas 5 MB`);
+        toast.error(`Ukuran ${file.name} melebihi 5 MB`);
         continue;
       }
       const dataUrl = await fileToDataUrl(file);
       added.push({
-        id: `local_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        id: `att_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         fileName: file.name,
         fileType: file.type || 'application/octet-stream',
         fileSize: file.size,
@@ -689,49 +503,34 @@ export default function PersonalWorkspacePage() {
       ...prev,
       attachments: [...(prev.attachments || []), ...added],
     }));
-    toast.success(`${added.length} lampiran siap disimpan bersama jurnal`);
   };
 
   const handleSaveJournal = async (e) => {
     e.preventDefault();
     if (!journalForm.title.trim() || !journalForm.description.trim()) {
-      return toast.warning('Judul dan Deskripsi Jurnal Harian wajib diisi');
+      return toast.warning('Judul dan deskripsi jurnal wajib diisi');
     }
     setSavingJournal(true);
     try {
-      const tagsArr = String(journalForm.tagsText || '')
-        .split(',')
-        .map((t) => t.trim())
-        .filter(Boolean);
-
       await personalWorkspaceApi.saveJournal({
         id: journalForm.id,
         journal_date: journalForm.journal_date,
         title: journalForm.title,
         description: journalForm.description,
         category: journalForm.category,
-        mood: journalForm.mood,
-        tags: tagsArr,
         attachments: journalForm.attachments,
-        is_pinned: journalForm.is_pinned,
-        is_highlight: journalForm.is_highlight,
       });
-
-      toast.success('Jurnal harian & lampiran berhasil disimpan ke Kalendar & Archive!');
-      localStorage.removeItem('pw_journal_draft_0262210037');
+      toast.success('Jurnal harian disimpan');
+      setJournalModalOpen(false);
       setJournalForm({
         id: null,
         journal_date: selectedDate || todayStr,
         title: '',
         description: '',
         category: 'Operasional GA',
-        mood: 'Productive',
-        tagsText: 'Harian, GA-Core',
         attachments: [],
-        is_pinned: false,
-        is_highlight: false,
       });
-      loadWorkspace(true);
+      loadWorkspace();
     } catch (err) {
       toast.error(err.message);
     } finally {
@@ -740,7 +539,7 @@ export default function PersonalWorkspacePage() {
   };
 
   // ====================================================================
-  // DOWNLOAD MATERI BERDASARKAN RENTANG TANGGAL (PDF, EXCEL, LAMPIRAN)
+  // EXPORT HANDLERS (PDF, EXCEL, ATTACHMENTS)
   // ====================================================================
   const handleDownloadPdfRange = async () => {
     try {
@@ -759,52 +558,34 @@ export default function PersonalWorkspacePage() {
         }
       };
 
-      page.drawText('KOMPILASI MATERI JURNAL HARIAN, KANBAN & ARCHIVE PEKERJAAN', {
+      page.drawText('LAPORAN JURNAL HARIAN & ARCHIVE PEKERJAAN', {
         x: 45,
         y,
         size: 13,
         font: fontBold,
-        color: rgb(0.05, 0.28, 0.55),
+        color: rgb(0.08, 0.12, 0.2),
       });
       y -= 18;
-      page.drawText(`Pemilik Workspace: Ahmad Tajali (NIK: ${PERSONAL_OWNER_NIK})`, {
-        x: 45,
-        y,
-        size: 10,
-        font: fontBold,
-        color: rgb(0.2, 0.2, 0.2),
-      });
-      y -= 15;
-      page.drawText(`Periode Rentang Materi: ${exportRange.startDate} s/d ${exportRange.endDate}`, {
+      page.drawText(`NIK: ${PERSONAL_OWNER_NIK}  |  Periode: ${exportRange.startDate} s/d ${exportRange.endDate}`, {
         x: 45,
         y,
         size: 9.5,
         font: fontReg,
         color: rgb(0.35, 0.35, 0.35),
       });
-      y -= 25;
-
-      page.drawText('BAGIAN I — JURNAL HARIAN & ARCHIVE PENCATATAN SISTEM', {
-        x: 45,
-        y,
-        size: 11,
-        font: fontBold,
-        color: rgb(0.05, 0.28, 0.55),
-      });
-      y -= 18;
+      y -= 24;
 
       if (rangeData.journals.length === 0) {
-        page.drawText('Tidak ada entri jurnal/archive pada rentang tanggal ini.', {
+        page.drawText('Tidak ada catatan jurnal/archive pada rentang tanggal ini.', {
           x: 45,
           y,
           size: 9.5,
           font: fontReg,
           color: rgb(0.5, 0.5, 0.5),
         });
-        y -= 20;
       } else {
         for (const [idx, j] of rangeData.journals.entries()) {
-          ensureSpace(70);
+          ensureSpace(65);
           page.drawText(`${idx + 1}. [${j.journal_date}] ${j.title} (${j.category})`, {
             x: 45,
             y,
@@ -820,7 +601,7 @@ export default function PersonalWorkspacePage() {
           for (const rawLine of lines) {
             const chunks = rawLine.match(/.{1,88}(\s|$)/g) || [rawLine];
             for (const chunk of chunks) {
-              ensureSpace(20);
+              ensureSpace(18);
               page.drawText(chunk.trim(), {
                 x: 55,
                 y,
@@ -840,12 +621,12 @@ export default function PersonalWorkspacePage() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `Materi_Jurnal_Archive_${PERSONAL_OWNER_NIK}_${exportRange.startDate}_sd_${exportRange.endDate}.pdf`;
+      a.download = `Archive_Jurnal_${exportRange.startDate}_sd_${exportRange.endDate}.pdf`;
       a.click();
       URL.revokeObjectURL(url);
-      toast.success('Buku Materi PDF rentang tanggal berhasil diunduh!');
+      toast.success('PDF berhasil diunduh');
     } catch (err) {
-      toast.error('Gagal membuat PDF: ' + err.message);
+      toast.error('Gagal mengunduh PDF: ' + err.message);
     }
   };
 
@@ -854,224 +635,184 @@ export default function PersonalWorkspacePage() {
     const journalRows = rangeData.journals.map((j, i) => ({
       No: i + 1,
       Tanggal: j.journal_date,
-      Judul_Jurnal_Archive: j.title,
+      Judul: j.title,
       Kategori: j.category,
-      Deskripsi_Detail: j.description,
-      Jumlah_Lampiran: Array.isArray(j.attachments) ? j.attachments.length : 0,
+      Catatan_Detail: j.description,
+      Lampiran: Array.isArray(j.attachments) ? j.attachments.length : 0,
     }));
     const taskRows = rangeData.tasks.map((t, i) => ({
       No: i + 1,
-      Judul_Pekerjaan: t.title,
+      Judul_Task: t.title,
       Kategori: t.category,
-      Prioritas: t.priority,
-      Status_Kanban: t.status,
-      Tipe_Repetitif: t.is_recurring ? t.recurrence_type : 'NON-REPETITIF',
+      Status: t.status,
+      Siklus: t.is_recurring ? t.recurrence_type : 'Sekali Jalan',
       Jadwal_Berikutnya: t.next_due_date || t.due_date || '-',
       Terakhir_Selesai: t.last_completed_date || '-',
-      Total_Selesai: t.total_completed_count || 0,
     }));
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(journalRows), 'Jurnal & Archive Harian');
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(taskRows), 'Kanban & Repetitif Task');
-    XLSX.writeFile(wb, `Rekap_Materi_${PERSONAL_OWNER_NIK}_${exportRange.startDate}_sd_${exportRange.endDate}.xlsx`);
-    toast.success('Rekap Materi Excel (.xlsx) berhasil diunduh!');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(journalRows), 'Jurnal & Archive');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(taskRows), 'Daftar Task');
+    XLSX.writeFile(wb, `Archive_Jurnal_${exportRange.startDate}_sd_${exportRange.endDate}.xlsx`);
+    toast.success('Excel berhasil diunduh');
   };
 
-  const handleDownloadAllAttachmentsInRange = () => {
+  const handleDownloadAllAttachments = () => {
     if (!rangeData.attachments.length) {
-      return toast.warning('Tidak ada file lampiran pada rentang tanggal yang dipilih.');
+      return toast.warning('Tidak ada lampiran pada rentang tanggal ini');
     }
     rangeData.attachments.forEach((att, idx) => {
       setTimeout(() => {
         const a = document.createElement('a');
         a.href = att.fileUrl;
-        a.download = `${att.journalDate}_${att.fileName || `Lampiran_${idx + 1}`}`;
+        a.download = `${att.journalDate}_${att.fileName || `File_${idx + 1}`}`;
         a.target = '_blank';
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
-      }, idx * 350);
+      }, idx * 300);
     });
-    toast.success(`Mengunduh ${rangeData.attachments.length} berkas lampiran...`);
   };
 
-  const applyRangePreset = (preset) => {
-    const now = new Date();
-    const end = now.toISOString().slice(0, 10);
-    let start = end;
-    if (preset === '7D') {
-      const d = new Date(now);
-      d.setDate(d.getDate() - 6);
-      start = d.toISOString().slice(0, 10);
-    } else if (preset === '14D') {
-      const d = new Date(now);
-      d.setDate(d.getDate() - 13);
-      start = d.toISOString().slice(0, 10);
-    } else if (preset === 'THIS_MONTH') {
-      start = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10);
-    } else if (preset === 'ALL_YEAR') {
-      start = `${now.getFullYear()}-01-01`;
-    }
-    setExportRange({ startDate: start, endDate: end });
+  const openEditTask = (t) => {
+    const cfg = t.recurrence_config || {};
+    setTaskForm({
+      id: t.id,
+      title: t.title,
+      description: t.description || '',
+      category: t.category || 'Operasional GA',
+      priority: t.priority || 'HIGH',
+      status: t.status || 'TODO',
+      is_recurring: Boolean(t.is_recurring),
+      recurrence_type: t.recurrence_type || 'NONE',
+      dayOfWeek: cfg.dayOfWeek ?? 1,
+      dayOfMonth: cfg.dayOfMonth ?? 1,
+      specificDatesText: Array.isArray(cfg.specificDates)
+        ? cfg.specificDates.join(', ')
+        : cfg.specificDate || t.next_due_date || '',
+      due_date: t.next_due_date || t.due_date || todayStr,
+      checklistText: Array.isArray(t.checklist) ? t.checklist.map((c) => c.text).join('\n') : '',
+    });
+    setTaskModalOpen(true);
+  };
+
+  const renderRecurrenceTag = (t) => {
+    if (!t.is_recurring || t.recurrence_type === 'NONE') return null;
+    const cfg = t.recurrence_config || {};
+    const labelMap = {
+      DAILY: 'Harian',
+      WEEKLY: `Setiap ${DAY_NAMES_ID[Number(cfg.dayOfWeek) || 1]}`,
+      BIWEEKLY: '2 Mingguan',
+      MONTHLY: `Tgl ${cfg.dayOfMonth || 1}/bln`,
+      SPECIFIC_DATE: 'Tgl Tertentu',
+    };
+    return (
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-sky-50 text-sky-700 border border-sky-200/80">
+        <Repeat className="w-3 h-3" />
+        {labelMap[t.recurrence_type] || t.recurrence_type}
+      </span>
+    );
   };
 
   if (!isOwner) {
     return (
-      <div className="min-h-[70vh] flex items-center justify-center p-6">
-        <div className="max-w-md w-full bg-[var(--card)] border border-rose-500/30 rounded-2xl p-8 text-center space-y-4 shadow-xl">
-          <div className="w-14 h-14 rounded-2xl bg-rose-500/10 text-rose-600 flex items-center justify-center mx-auto">
-            <Lock className="w-7 h-7" />
-          </div>
-          <h1 className="text-xl font-bold text-[var(--foreground)]">
-            Workspace Pribadi Terkunci (Exclusive Access)
-          </h1>
-          <p className="text-xs text-[var(--muted-foreground)] leading-relaxed">
-            Fitur <strong>Kanban Task, Kalendar Jurnal & Archive Harian</strong> ini dikunci khusus untuk NIK Login <code>0262210037</code>.
+      <div className="min-h-[65vh] flex items-center justify-center p-6">
+        <div className="max-w-sm w-full bg-[var(--card)] border border-[var(--border)] rounded-2xl p-7 text-center space-y-3 shadow-sm">
+          <Lock className="w-8 h-8 text-rose-500 mx-auto" />
+          <h2 className="text-base font-bold text-[var(--foreground)]">Akses Terbatas</h2>
+          <p className="text-xs text-[var(--muted-foreground)]">
+            Halaman ini dikhususkan hanya untuk NIK <code>0262210037</code>.
           </p>
         </div>
       </div>
     );
   }
 
-  const formatTimer = (sec) => {
-    const m = String(Math.floor(sec / 60)).padStart(2, '0');
-    const s = String(sec % 60).padStart(2, '0');
-    return `${m}:${s}`;
-  };
-
-  const renderRecurrenceBadge = (t) => {
-    if (!t.is_recurring || t.recurrence_type === 'NONE') {
-      return (
-        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-600">
-          Tanggal ({t.next_due_date || t.due_date || todayStr})
-        </span>
-      );
-    }
-    const cfg = t.recurrence_config || {};
-    const map = {
-      DAILY: { text: 'Setiap Hari', cls: 'bg-emerald-100 text-emerald-700 border-emerald-200' },
-      WEEKLY: {
-        text: `Setiap Minggu (${DAY_NAMES_ID[Number(cfg.dayOfWeek) || 1]})`,
-        cls: 'bg-sky-100 text-sky-700 border-sky-200',
-      },
-      BIWEEKLY: { text: 'Setiap 2 Minggu', cls: 'bg-indigo-100 text-indigo-700 border-indigo-200' },
-      MONTHLY: {
-        text: `Setiap Bulan (Tgl ${cfg.dayOfMonth || 1})`,
-        cls: 'bg-purple-100 text-purple-700 border-purple-200',
-      },
-      SPECIFIC_DATE: {
-        text: `Tanggal Tertentu (${t.next_due_date || t.due_date})`,
-        cls: 'bg-amber-100 text-amber-700 border-amber-200',
-      },
-    };
-    const item = map[t.recurrence_type] || { text: t.recurrence_type, cls: 'bg-sky-100 text-sky-700' };
-    return (
-      <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${item.cls}`}>
-        <Repeat className="w-3 h-3" /> {item.text}
-      </span>
-    );
-  };
-
   return (
-    <div className="space-y-6 pb-16">
-      {/* Executive Header */}
-      <div className="bg-gradient-to-r from-slate-900 via-sky-950 to-slate-900 text-white rounded-3xl p-6 shadow-xl border border-sky-500/20 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-        <div className="space-y-1.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-sky-500/20 text-sky-300 border border-sky-400/30">
-              <ShieldCheck className="w-3.5 h-3.5" /> Exclusive Workspace • NIK {PERSONAL_OWNER_NIK}
-            </span>
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-              Auto-Kanban Scheduler Aktif
-            </span>
-          </div>
-          <h1 className="text-2xl md:text-3xl font-bold font-display tracking-tight">
-            Kanban Task Management, Kalendar Jurnal & Archive Harian
-          </h1>
-          <p className="text-xs text-slate-300 max-w-2xl">
-            Setiap tugas yang diatur pada <strong>hari, tanggal, atau siklus repetitif</strong> akan otomatis masuk ke kolom Kanban saat tiba waktunya. Saat dipindahkan ke <strong>Selesai</strong>, sistem membantu mencatat detail pelaksanaannya ke dalam <strong>Archive Harian</strong>.
-          </p>
-        </div>
-
-        {/* Pomodoro Focus Timer */}
-        <div className="flex items-center gap-4 bg-slate-950/70 border border-slate-800 p-4 rounded-2xl shrink-0">
-          <div>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-sky-400 block">
-              Focus Pomodoro
-            </span>
-            <div className="flex items-center gap-2 mt-1">
-              <span className="text-2xl font-mono font-bold text-white">{formatTimer(timerSeconds)}</span>
-              <button
-                onClick={() => setTimerRunning(!timerRunning)}
-                className="p-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold"
-              >
-                {timerRunning ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-              </button>
-              <button
-                onClick={() => { setTimerRunning(false); setTimerSeconds(25 * 60); }}
-                className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300"
-              >
-                <RotateCcw className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Main Navigation Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 overflow-x-auto pb-1">
+    <div className="space-y-5 pb-14">
+      {/* ============================================================
+          CLEAN MINIMALIST TOP TOOLBAR (NO HEAVY BANNER)
+      ============================================================ */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[var(--border)]">
+        {/* Segmented Switcher: 3 Clear Modes */}
+        <div className="inline-flex p-1 rounded-xl bg-[var(--muted)] border border-[var(--border)] w-fit">
           {[
             {
               id: 'kanban',
-              label: `Main Kanban Board (${kanbanData.activeTodo.length + kanbanData.inProgress.length})`,
+              label: 'Papan Kanban',
+              count: kanban.todo.length + kanban.inProgress.length,
               icon: Kanban,
             },
             {
               id: 'calendar',
-              label: 'Kalendar Jurnal & Overview Semua Task',
+              label: 'Kalendar Overview',
+              count: null,
               icon: CalendarIcon,
             },
             {
               id: 'archive',
-              label: `Archive Harian & Pencatatan Detail (${dailyArchivesByDate.length} Hari)`,
+              label: 'Archive & Jurnal Harian',
+              count: kanban.doneToday.length,
               icon: Archive,
             },
-            {
-              id: 'download',
-              label: 'Download Materi (Range Tanggal)',
-              icon: Download,
-            },
-          ].map((t) => {
-            const Icon = t.icon;
-            const active = activeTab === t.id;
+          ].map((tab) => {
+            const Icon = tab.icon;
+            const active = activeTab === tab.id;
             return (
               <button
-                key={t.id}
-                onClick={() => setActiveTab(t.id)}
-                className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold border transition-all ${
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-all ${
                   active
-                    ? 'bg-[var(--primary)] text-white border-[var(--primary)] shadow-sm'
-                    : 'bg-[var(--card)] text-[var(--muted-foreground)] border-[var(--border)] hover:text-[var(--foreground)]'
+                    ? 'bg-[var(--card)] text-[var(--foreground)] shadow-xs'
+                    : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
                 }`}
               >
-                <Icon className="w-4 h-4" />
-                <span>{t.label}</span>
+                <Icon className="w-3.5 h-3.5" />
+                <span>{tab.label}</span>
+                {tab.count !== null && tab.count > 0 && (
+                  <span
+                    className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
+                      active ? 'bg-[var(--primary)] text-white' : 'bg-[var(--border)] text-[var(--foreground)]'
+                    }`}
+                  >
+                    {tab.count}
+                  </span>
+                )}
               </button>
             );
           })}
         </div>
 
-        <div className="flex items-center gap-2 w-full sm:w-auto">
-          <div className="relative flex-1 sm:w-60">
-            <Search className="w-4 h-4 text-[var(--muted-foreground)] absolute left-3 top-1/2 -translate-y-1/2" />
+        {/* Right Actions: Search, Tulis Jurnal, Task Baru, Export Range */}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative flex-1 sm:w-52">
+            <Search className="w-3.5 h-3.5 text-[var(--muted-foreground)] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
-              placeholder="Cari task, jurnal, arsip..."
+              placeholder="Cari task atau jurnal..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-3 py-2 text-xs bg-[var(--card)] border border-[var(--border)] rounded-xl outline-none focus:ring-2 focus:ring-sky-500"
+              className="w-full pl-8 pr-3 py-1.5 text-xs bg-[var(--card)] border border-[var(--border)] rounded-lg outline-none focus:border-sky-500"
             />
           </div>
+
+          <button
+            onClick={() => {
+              setJournalForm({
+                id: null,
+                journal_date: selectedDate || todayStr,
+                title: '',
+                description: '',
+                category: 'Operasional GA',
+                attachments: [],
+              });
+              setJournalModalOpen(true);
+            }}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--muted)] text-xs font-semibold text-[var(--foreground)]"
+          >
+            <BookOpen className="w-3.5 h-3.5 text-sky-600" />
+            <span>+ Jurnal</span>
+          </button>
+
           <button
             onClick={() => {
               setTaskForm({
@@ -1081,148 +822,184 @@ export default function PersonalWorkspacePage() {
                 category: 'Operasional GA',
                 priority: 'HIGH',
                 status: 'TODO',
-                is_pinned: false,
-                is_recurring: true,
-                recurrence_type: 'DAILY',
+                is_recurring: false,
+                recurrence_type: 'NONE',
                 dayOfWeek: new Date().getDay(),
                 dayOfMonth: new Date().getDate(),
-                specificDatesText: selectedDate || todayStr,
-                due_date: selectedDate || todayStr,
+                specificDatesText: todayStr,
+                due_date: todayStr,
                 checklistText: '',
-                tagsText: 'Operasional, Repetitif',
               });
               setTaskModalOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shrink-0 shadow-sm"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--primary)] hover:opacity-95 text-white text-xs font-semibold"
           >
-            <Plus className="w-4 h-4" /> Setting Task & Jadwal Baru
+            <Plus className="w-3.5 h-3.5" />
+            <span>+ Task / Rutinitas</span>
+          </button>
+
+          <button
+            onClick={() => setExportModalOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--muted)] text-xs font-semibold text-[var(--foreground)]"
+            title="Download Materi Berdasarkan Rentang Tanggal"
+          >
+            <Download className="w-3.5 h-3.5 text-emerald-600" />
+            <span className="hidden md:inline">Unduh Materi</span>
           </button>
         </div>
       </div>
 
       {/* ============================================================
-          TAB 1: MAIN MANAGEMENT KANBAN BOARD + AUTO-QUEUE DARI TANGGAL / HARI / REPETITIF
+          VIEW 1: PAPAN KANBAN (CLEAN, INTUITIVE 3-COLUMN WORKFLOW)
       ============================================================ */}
       {activeTab === 'kanban' && (
-        <div className="space-y-6">
-          {/* Quick Task & Schedule Creator Bar */}
+        <div className="space-y-4">
+          {/* Minimalist Inline Quick-Add Bar */}
           <form
-            onSubmit={handleQuickAddTask}
-            className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 shadow-sm grid grid-cols-1 md:grid-cols-12 gap-3 items-center"
+            onSubmit={handleQuickAdd}
+            className="bg-[var(--card)] border border-[var(--border)] rounded-xl p-2.5 flex flex-col sm:flex-row items-center gap-2 shadow-2xs"
           >
-            <div className="md:col-span-5">
-              <input
-                type="text"
-                placeholder="Ketik judul task baru (otomatis masuk Kanban sesuai tanggal/repetitif)..."
-                value={quickTitle}
-                onChange={(e) => setQuickTitle(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-xs bg-[var(--background)] border border-[var(--border)] rounded-xl outline-none focus:ring-2 focus:ring-sky-500 font-semibold"
-              />
-            </div>
-            <div className="md:col-span-3">
+            <input
+              type="text"
+              placeholder="Tambah task cepat di sini lalu tekan Enter..."
+              value={quickTitle}
+              onChange={(e) => setQuickTitle(e.target.value)}
+              className="flex-1 w-full px-3 py-1.5 text-xs bg-transparent outline-none font-medium text-[var(--foreground)]"
+            />
+            <div className="flex items-center gap-2 w-full sm:w-auto justify-end border-t sm:border-t-0 pt-2 sm:pt-0 border-[var(--border)]">
               <select
                 value={quickRecurrence}
                 onChange={(e) => setQuickRecurrence(e.target.value)}
-                className="w-full px-3 py-2.5 text-xs font-bold bg-[var(--background)] border border-[var(--border)] rounded-xl"
+                className="px-2.5 py-1.5 text-xs bg-[var(--muted)] border border-[var(--border)] rounded-lg font-medium"
+                title="Siklus Repetitif"
               >
-                {RECURRENCE_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>{opt.label}</option>
+                {RECURRENCE_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>{o.label}</option>
                 ))}
               </select>
-            </div>
-            <div className="md:col-span-2">
               <input
                 type="date"
                 value={quickDueDate}
                 onChange={(e) => setQuickDueDate(e.target.value)}
-                title="Setting Tanggal Masuk Kanban"
-                className="w-full px-3 py-2.5 text-xs font-bold bg-[var(--background)] border border-[var(--border)] rounded-xl"
+                className="px-2.5 py-1.5 text-xs bg-[var(--muted)] border border-[var(--border)] rounded-lg font-medium"
+                title="Tanggal Masuk Kanban"
               />
-            </div>
-            <div className="md:col-span-2">
               <button
                 type="submit"
-                className="w-full py-2.5 px-4 rounded-xl bg-[var(--primary)] hover:opacity-95 text-white text-xs font-bold"
+                className="px-3.5 py-1.5 rounded-lg bg-[var(--primary)] text-white text-xs font-semibold shrink-0"
               >
-                + Masuk Jadwal
+                Tambah
               </button>
             </div>
           </form>
 
-          {/* 3-Column Kanban Board */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-            {/* COLUMN 1: BELUM SELESAI / ANTRIAN AKTIF HARI INI (TODO) */}
+          {/* 3 Clean Kanban Columns */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
+            {/* COLUMN 1: TO-DO HARI INI */}
             <div
               onDragOver={(e) => e.preventDefault()}
               onDrop={() => {
                 if (draggedTask && draggedTask.status !== 'TODO') {
-                  handleMoveKanbanStatus(draggedTask, 'TODO');
+                  handleMoveStatus(draggedTask, 'TODO');
                   setDraggedTask(null);
                 }
               }}
-              className="bg-[var(--card)] border-2 border-sky-500/25 rounded-2xl p-4 flex flex-col h-full min-h-[540px] shadow-sm"
+              className="bg-[var(--muted)]/40 border border-[var(--border)] rounded-2xl p-3.5 space-y-3 min-h-[460px]"
             >
-              <div className="flex items-center justify-between pb-3 mb-3 border-b border-[var(--border)]">
+              <div className="flex items-center justify-between px-1">
                 <div className="flex items-center gap-2">
-                  <span className="w-3 h-3 rounded-full bg-sky-500" />
-                  <div>
-                    <h2 className="font-bold text-sm text-[var(--foreground)]">
-                      1. Antrian Kanban Hari Ini (To-Do)
-                    </h2>
-                    <p className="text-[11px] text-[var(--muted-foreground)]">
-                      Otomatis masuk saat tiba hari / tanggal / siklus repetitif
-                    </p>
-                  </div>
+                  <span className="w-2 h-2 rounded-full bg-sky-500" />
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--foreground)]">
+                    To-Do Hari Ini
+                  </h3>
                 </div>
-                <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-sky-500/10 text-sky-700">
-                  {kanbanData.activeTodo.length}
+                <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-[var(--card)] border border-[var(--border)]">
+                  {kanban.todo.length}
                 </span>
               </div>
 
-              <div className="space-y-3 flex-1">
-                {kanbanData.activeTodo.length === 0 ? (
-                  <div className="text-center py-14 border border-dashed border-[var(--border)] rounded-xl text-xs text-[var(--muted-foreground)]">
-                    Tidak ada antrian To-Do yang belum dimulai hari ini.
+              <div className="space-y-2.5">
+                {kanban.todo.length === 0 ? (
+                  <div className="py-12 text-center text-xs text-[var(--muted-foreground)] border border-dashed border-[var(--border)] rounded-xl">
+                    Semua antrian hari ini sudah dikerjakan
                   </div>
                 ) : (
-                  kanbanData.activeTodo.map((t) => {
+                  kanban.todo.map((t) => {
                     const isOverdue = (t.next_due_date || t.due_date || todayStr) < todayStr;
+                    const pri = PRIORITIES.find((p) => p.value === t.priority) || PRIORITIES[1];
+                    const doneChecks = (t.checklist || []).filter((c) => c.done).length;
+                    const totalChecks = (t.checklist || []).length;
+
                     return (
                       <div
                         key={t.id}
                         draggable
                         onDragStart={() => setDraggedTask(t)}
-                        className={`p-4 rounded-xl border bg-[var(--background)] shadow-sm space-y-2.5 cursor-grab active:cursor-grabbing transition-all hover:border-sky-500 ${
-                          isOverdue ? 'border-rose-300 bg-rose-50/30' : 'border-[var(--border)]'
-                        }`}
+                        className="group bg-[var(--card)] border border-[var(--border)] hover:border-sky-400 rounded-xl p-3.5 shadow-2xs space-y-2.5 transition-all cursor-grab active:cursor-grabbing"
                       >
-                        <div className="flex flex-wrap items-center justify-between gap-1.5">
-                          {renderRecurrenceBadge(t)}
-                          <div className="flex items-center gap-1">
+                        {/* Card Top Meta */}
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="text-[11px] font-medium text-[var(--muted-foreground)]">
+                              {t.category}
+                            </span>
+                            {renderRecurrenceTag(t)}
                             {isOverdue && (
-                              <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-600 text-white">
+                              <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-rose-50 text-rose-600 border border-rose-200">
                                 Terlewat ({t.next_due_date})
                               </span>
                             )}
-                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[var(--muted)]">
-                              {t.category}
-                            </span>
+                          </div>
+                          <div className="flex items-center gap-1 opacity-70 group-hover:opacity-100">
+                            <button
+                              onClick={() => openEditTask(t)}
+                              className="p-1 rounded hover:bg-[var(--muted)] text-[var(--muted-foreground)]"
+                              title="Edit Task"
+                            >
+                              <Edit3 className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              onClick={async () => {
+                                if (window.confirm(`Hapus "${t.title}"?`)) {
+                                  await personalWorkspaceApi.deleteTask(t.id);
+                                  loadWorkspace();
+                                }
+                              }}
+                              className="p-1 rounded hover:bg-rose-50 text-[var(--muted-foreground)] hover:text-rose-600"
+                              title="Hapus"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
                           </div>
                         </div>
 
-                        <h3 className="font-bold text-sm text-[var(--foreground)] leading-snug">{t.title}</h3>
-                        {t.description && (
-                          <p className="text-xs text-[var(--muted-foreground)] line-clamp-2">{t.description}</p>
-                        )}
+                        {/* Title & Description */}
+                        <div>
+                          <div className="flex items-start gap-2">
+                            <span className={`w-2 h-2 rounded-full mt-1.5 shrink-0 ${pri.dot}`} title={pri.label} />
+                            <h4 className="text-sm font-semibold text-[var(--foreground)] leading-snug">
+                              {t.title}
+                            </h4>
+                          </div>
+                          {t.description && (
+                            <p className="text-xs text-[var(--muted-foreground)] mt-1 pl-4 line-clamp-2">
+                              {t.description}
+                            </p>
+                          )}
+                        </div>
 
-                        {Array.isArray(t.checklist) && t.checklist.length > 0 && (
-                          <div className="p-2.5 rounded-lg bg-[var(--card)] border border-[var(--border)] space-y-1">
+                        {/* Sub-Checklist */}
+                        {totalChecks > 0 && (
+                          <div className="pl-4 space-y-1 pt-0.5">
                             {t.checklist.map((chk) => (
-                              <label key={chk.id} className="flex items-center gap-2 text-xs cursor-pointer">
+                              <label
+                                key={chk.id}
+                                className="flex items-center gap-2 text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer"
+                              >
                                 <input
                                   type="checkbox"
                                   checked={Boolean(chk.done)}
-                                  onChange={() => handleToggleChecklistItem(t, chk.id)}
+                                  onChange={() => handleToggleChecklist(t, chk.id)}
                                   className="rounded accent-sky-600"
                                 />
                                 <span className={chk.done ? 'line-through opacity-60' : ''}>{chk.text}</span>
@@ -1231,66 +1008,23 @@ export default function PersonalWorkspacePage() {
                           </div>
                         )}
 
+                        {/* Card Footer Actions */}
                         <div className="pt-2 border-t border-[var(--border)] flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-1">
-                            <button
-                              onClick={() => {
-                                const cfg = t.recurrence_config || {};
-                                setTaskForm({
-                                  id: t.id,
-                                  title: t.title,
-                                  description: t.description || '',
-                                  category: t.category || 'Operasional GA',
-                                  priority: t.priority || 'HIGH',
-                                  status: t.status || 'TODO',
-                                  is_pinned: Boolean(t.is_pinned),
-                                  is_recurring: Boolean(t.is_recurring),
-                                  recurrence_type: t.recurrence_type || 'NONE',
-                                  dayOfWeek: cfg.dayOfWeek ?? 1,
-                                  dayOfMonth: cfg.dayOfMonth ?? 1,
-                                  specificDatesText: Array.isArray(cfg.specificDates)
-                                    ? cfg.specificDates.join(', ')
-                                    : cfg.specificDate || t.next_due_date || '',
-                                  due_date: t.next_due_date || t.due_date || todayStr,
-                                  checklistText: Array.isArray(t.checklist)
-                                    ? t.checklist.map((c) => c.text).join('\n')
-                                    : '',
-                                  tagsText: Array.isArray(t.tags) ? t.tags.join(', ') : '',
-                                });
-                                setTaskModalOpen(true);
-                              }}
-                              className="p-1.5 rounded-lg bg-[var(--muted)] hover:bg-[var(--border)] text-xs"
-                              title="Edit Jadwal / Task"
-                            >
-                              <Edit3 className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              onClick={async () => {
-                                if (window.confirm(`Hapus task "${t.title}"?`)) {
-                                  await personalWorkspaceApi.deleteTask(t.id);
-                                  loadWorkspace(true);
-                                }
-                              }}
-                              className="p-1.5 rounded-lg bg-rose-50 text-rose-600 text-xs"
-                              title="Hapus"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-
+                          <span className="text-[11px] text-[var(--muted-foreground)]">
+                            {totalChecks > 0 ? `${doneChecks}/${totalChecks} langkah` : t.next_due_date || todayStr}
+                          </span>
                           <div className="flex items-center gap-1.5">
                             <button
-                              onClick={() => handleMoveKanbanStatus(t, 'IN_PROGRESS')}
-                              className="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold flex items-center gap-1"
+                              onClick={() => handleMoveStatus(t, 'IN_PROGRESS')}
+                              className="px-2.5 py-1 rounded-lg bg-[var(--muted)] hover:bg-amber-500 hover:text-white text-[var(--foreground)] text-xs font-semibold transition-colors flex items-center gap-1"
                             >
-                              Kerjakan <ArrowRight className="w-3.5 h-3.5" />
+                              Mulai <ArrowRight className="w-3 h-3" />
                             </button>
                             <button
-                              onClick={() => openSystemAssistedArchiveModal(t)}
-                              className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1"
-                              title="Langsung Selesaikan & Masuk Archive Harian"
+                              onClick={() => openSystemArchiveModal(t)}
+                              className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 text-xs font-semibold transition-colors flex items-center gap-1"
                             >
-                              <Check className="w-3.5 h-3.5" /> Selesai
+                              <Check className="w-3 h-3" /> Selesai
                             </button>
                           </div>
                         </div>
@@ -1301,67 +1035,68 @@ export default function PersonalWorkspacePage() {
               </div>
             </div>
 
-            {/* COLUMN 2: SEDANG DIKERJAKAN (IN_PROGRESS) */}
+            {/* COLUMN 2: SEDANG DIKERJAKAN (IN PROGRESS) */}
             <div
               onDragOver={(e) => e.preventDefault()}
               onDrop={() => {
                 if (draggedTask && draggedTask.status !== 'IN_PROGRESS') {
-                  handleMoveKanbanStatus(draggedTask, 'IN_PROGRESS');
+                  handleMoveStatus(draggedTask, 'IN_PROGRESS');
                   setDraggedTask(null);
                 }
               }}
-              className="bg-[var(--card)] border-2 border-amber-500/30 rounded-2xl p-4 flex flex-col h-full min-h-[540px] shadow-sm"
+              className="bg-[var(--muted)]/40 border border-[var(--border)] rounded-2xl p-3.5 space-y-3 min-h-[460px]"
             >
-              <div className="flex items-center justify-between pb-3 mb-3 border-b border-[var(--border)]">
+              <div className="flex items-center justify-between px-1">
                 <div className="flex items-center gap-2">
-                  <span className="w-3 h-3 rounded-full bg-amber-500 animate-pulse" />
-                  <div>
-                    <h2 className="font-bold text-sm text-[var(--foreground)]">
-                      2. Sedang Dikerjakan (In Progress)
-                    </h2>
-                    <p className="text-[11px] text-[var(--muted-foreground)]">
-                      Task yang sedang dieksekusi sebelum masuk Archive Harian
-                    </p>
-                  </div>
+                  <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--foreground)]">
+                    Sedang Dikerjakan
+                  </h3>
                 </div>
-                <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-500/10 text-amber-700">
-                  {kanbanData.inProgress.length}
+                <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-[var(--card)] border border-[var(--border)]">
+                  {kanban.inProgress.length}
                 </span>
               </div>
 
-              <div className="space-y-3 flex-1">
-                {kanbanData.inProgress.length === 0 ? (
-                  <div className="text-center py-14 border border-dashed border-[var(--border)] rounded-xl text-xs text-[var(--muted-foreground)]">
-                    Geser atau klik tombol <strong>Kerjakan</strong> pada kartu To-Do untuk mulai fokus mengerjakan.
+              <div className="space-y-2.5">
+                {kanban.inProgress.length === 0 ? (
+                  <div className="py-12 text-center text-xs text-[var(--muted-foreground)] border border-dashed border-[var(--border)] rounded-xl">
+                    Klik <strong>Mulai</strong> pada task di kiri saat mulai mengerjakan
                   </div>
                 ) : (
-                  kanbanData.inProgress.map((t) => (
+                  kanban.inProgress.map((t) => (
                     <div
                       key={t.id}
                       draggable
                       onDragStart={() => setDraggedTask(t)}
-                      className="p-4 rounded-xl border-2 border-amber-400/50 bg-[var(--background)] shadow-sm space-y-2.5 cursor-grab"
+                      className="bg-[var(--card)] border-2 border-amber-400/70 rounded-xl p-3.5 shadow-2xs space-y-2.5 cursor-grab"
                     >
-                      <div className="flex flex-wrap items-center justify-between gap-1.5">
-                        {renderRecurrenceBadge(t)}
-                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800">
-                          IN PROGRESS
-                        </span>
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[11px] font-medium text-[var(--muted-foreground)]">{t.category}</span>
+                          {renderRecurrenceTag(t)}
+                        </div>
+                        <button
+                          onClick={() => openEditTask(t)}
+                          className="p-1 rounded hover:bg-[var(--muted)] text-[var(--muted-foreground)]"
+                        >
+                          <Edit3 className="w-3.5 h-3.5" />
+                        </button>
                       </div>
 
-                      <h3 className="font-bold text-sm text-[var(--foreground)]">{t.title}</h3>
+                      <h4 className="text-sm font-semibold text-[var(--foreground)]">{t.title}</h4>
                       {t.description && (
                         <p className="text-xs text-[var(--muted-foreground)]">{t.description}</p>
                       )}
 
                       {Array.isArray(t.checklist) && t.checklist.length > 0 && (
-                        <div className="p-2.5 rounded-lg bg-[var(--card)] border border-[var(--border)] space-y-1">
+                        <div className="space-y-1 pt-1">
                           {t.checklist.map((chk) => (
                             <label key={chk.id} className="flex items-center gap-2 text-xs cursor-pointer">
                               <input
                                 type="checkbox"
                                 checked={Boolean(chk.done)}
-                                onChange={() => handleToggleChecklistItem(t, chk.id)}
+                                onChange={() => handleToggleChecklist(t, chk.id)}
                                 className="rounded accent-amber-600"
                               />
                               <span className={chk.done ? 'line-through opacity-60' : ''}>{chk.text}</span>
@@ -1372,16 +1107,16 @@ export default function PersonalWorkspacePage() {
 
                       <div className="pt-2 border-t border-[var(--border)] flex items-center justify-between gap-2">
                         <button
-                          onClick={() => handleMoveKanbanStatus(t, 'TODO')}
-                          className="px-2.5 py-1.5 rounded-lg bg-[var(--muted)] hover:bg-[var(--border)] text-xs font-semibold flex items-center gap-1"
+                          onClick={() => handleMoveStatus(t, 'TODO')}
+                          className="px-2.5 py-1 rounded-lg bg-[var(--muted)] text-xs font-medium flex items-center gap-1"
                         >
-                          <ArrowLeft className="w-3.5 h-3.5" /> Kembali To-Do
+                          <ArrowLeft className="w-3 h-3" /> Tunda
                         </button>
                         <button
-                          onClick={() => openSystemAssistedArchiveModal(t)}
-                          className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm"
+                          onClick={() => openSystemArchiveModal(t)}
+                          className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-2xs"
                         >
-                          <CheckCircle2 className="w-4 h-4" /> Selesai & Masuk Archive
+                          <CheckCircle2 className="w-3.5 h-3.5" /> Selesai & Arsipkan
                         </button>
                       </div>
                     </div>
@@ -1390,50 +1125,45 @@ export default function PersonalWorkspacePage() {
               </div>
             </div>
 
-            {/* COLUMN 3: SELESAI -> MASUK ARCHIVE HARIAN DENGAN PENCATATAN DETAIL SISTEM */}
+            {/* COLUMN 3: SELESAI & MASUK ARCHIVE HARI INI */}
             <div
               onDragOver={(e) => e.preventDefault()}
               onDrop={() => {
                 if (draggedTask) {
-                  openSystemAssistedArchiveModal(draggedTask);
+                  openSystemArchiveModal(draggedTask);
                   setDraggedTask(null);
                 }
               }}
-              className="bg-[var(--card)] border-2 border-emerald-500/30 rounded-2xl p-4 flex flex-col h-full min-h-[540px] shadow-sm"
+              className="bg-[var(--muted)]/40 border border-[var(--border)] rounded-2xl p-3.5 space-y-3 min-h-[460px]"
             >
-              <div className="flex items-center justify-between pb-3 mb-3 border-b border-[var(--border)]">
+              <div className="flex items-center justify-between px-1">
                 <div className="flex items-center gap-2">
-                  <span className="w-3 h-3 rounded-full bg-emerald-500" />
-                  <div>
-                    <h2 className="font-bold text-sm text-[var(--foreground)]">
-                      3. Selesai & Archive Harian ({selectedDate})
-                    </h2>
-                    <p className="text-[11px] text-[var(--muted-foreground)]">
-                      Tercatat detail dibantu sistem & otomatis mengatur siklus berikutnya
-                    </p>
-                  </div>
+                  <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--foreground)]">
+                    Selesai Hari Ini (Archived)
+                  </h3>
                 </div>
-                <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-700">
-                  {kanbanData.archivedLogsToday.length}
+                <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-[var(--card)] border border-[var(--border)]">
+                  {kanban.doneToday.length}
                 </span>
               </div>
 
-              <div className="space-y-3 flex-1 max-h-[560px] overflow-y-auto pr-1">
-                {kanbanData.archivedLogsToday.length === 0 ? (
-                  <div className="text-center py-14 border border-dashed border-[var(--border)] rounded-xl text-xs text-[var(--muted-foreground)]">
-                    Belum ada task yang masuk Archive Harian pada tanggal <strong>{selectedDate}</strong>.
+              <div className="space-y-2.5">
+                {kanban.doneToday.length === 0 ? (
+                  <div className="py-12 text-center text-xs text-[var(--muted-foreground)] border border-dashed border-[var(--border)] rounded-xl">
+                    Task yang selesai hari ini akan tercatat otomatis di sini
                   </div>
                 ) : (
-                  kanbanData.archivedLogsToday.map((arc, i) => (
+                  kanban.doneToday.map((arc, idx) => (
                     <div
-                      key={i}
-                      className="p-3.5 rounded-xl border border-emerald-500/30 bg-emerald-500/5 space-y-2 text-xs"
+                      key={idx}
+                      className="bg-[var(--card)] border border-emerald-200/80 rounded-xl p-3.5 space-y-1.5 shadow-2xs"
                     >
-                      <div className="flex items-center justify-between">
-                        <span className="px-2 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-bold">
-                          ✓ ARCHIVED ({arc.date})
+                      <div className="flex items-center justify-between text-[11px]">
+                        <span className="font-semibold text-emerald-700 flex items-center gap-1">
+                          <CheckCircle2 className="w-3.5 h-3.5" /> Selesai
                         </span>
-                        <span className="text-[11px] font-mono text-[var(--muted-foreground)]">
+                        <span className="text-[var(--muted-foreground)] font-mono">
                           {arc.completed_at
                             ? new Date(arc.completed_at).toLocaleTimeString('id-ID', {
                                 hour: '2-digit',
@@ -1443,18 +1173,19 @@ export default function PersonalWorkspacePage() {
                         </span>
                       </div>
 
-                      <h4 className="font-bold text-sm text-[var(--foreground)]">{arc.title}</h4>
+                      <h4 className="text-sm font-semibold text-[var(--foreground)]">{arc.title}</h4>
 
                       {arc.is_recurring && (
-                        <div className="text-[11px] text-sky-700 bg-sky-50 border border-sky-200 px-2.5 py-1 rounded-lg font-semibold">
-                          ↻ Siklus Repetitif ({arc.recurrence_type}) telah dijadwalkan kembali untuk{' '}
-                          <strong>{arc.next_due_date}</strong> (Streak: {arc.streak_count}x)
+                        <div className="text-[11px] text-sky-700 bg-sky-50/80 px-2 py-1 rounded-md">
+                          ↻ Jadwal berikutnya otomatis: <strong>{arc.next_due_date}</strong>
                         </div>
                       )}
 
-                      <div className="p-2.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-[11px] text-[var(--muted-foreground)] whitespace-pre-line font-mono">
-                        {arc.note}
-                      </div>
+                      {arc.note && (
+                        <p className="text-xs text-[var(--muted-foreground)] whitespace-pre-line line-clamp-3 pt-0.5">
+                          {arc.note}
+                        </p>
+                      )}
                     </div>
                   ))
                 )}
@@ -1462,79 +1193,81 @@ export default function PersonalWorkspacePage() {
             </div>
           </div>
 
-          {/* Antrian Task Terjadwal Mendatang (Yang akan otomatis masuk ke Kanban saat hari/tanggalnya tiba) */}
-          <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 shadow-sm space-y-3">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div>
-                <h3 className="font-bold text-sm text-[var(--foreground)] flex items-center gap-2">
-                  <Clock className="w-4 h-4 text-indigo-600" />
-                  Daftar Task Terjadwal & Siklus Repetitif Mendatang ({kanbanData.scheduledFuture.length} Task)
-                </h3>
-                <p className="text-xs text-[var(--muted-foreground)]">
-                  Task di bawah ini sudah di-setting tanggal/harinya dan akan <strong>otomatis masuk ke kolom 1 Kanban</strong> tepat saat tanggal jatuh temponya tiba.
-                </p>
-              </div>
-            </div>
+          {/* Collapsible Upcoming Scheduled Tasks Bar */}
+          {kanban.upcoming.length > 0 && (
+            <div className="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5">
+              <button
+                type="button"
+                onClick={() => setShowUpcomingDrawer(!showUpcomingDrawer)}
+                className="w-full flex items-center justify-between text-xs font-semibold text-[var(--foreground)]"
+              >
+                <span className="flex items-center gap-2">
+                  <Clock className="w-4 h-4 text-sky-600" />
+                  <span>
+                    {kanban.upcoming.length} Task Terjadwal Mendatang (Otomatis masuk To-Do saat tanggalnya tiba)
+                  </span>
+                </span>
+                <span className="text-sky-600">{showUpcomingDrawer ? 'Sembunyikan' : 'Lihat Daftar'}</span>
+              </button>
 
-            {kanbanData.scheduledFuture.length === 0 ? (
-              <p className="text-xs text-[var(--muted-foreground)]">
-                Semua task terjadwal sudah masuk ke papan Kanban aktif hari ini.
-              </p>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                {kanbanData.scheduledFuture.map((t) => (
-                  <div
-                    key={t.id}
-                    className="p-3.5 rounded-xl border border-[var(--border)] bg-[var(--background)] flex flex-col justify-between gap-2.5 text-xs"
-                  >
-                    <div className="space-y-1">
-                      <div className="flex items-center justify-between">
-                        {renderRecurrenceBadge(t)}
-                        <span className="font-mono font-bold text-indigo-600">
-                          {t.next_due_date || t.due_date}
-                        </span>
+              {showUpcomingDrawer && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 pt-3 mt-3 border-t border-[var(--border)]">
+                  {kanban.upcoming.map((t) => (
+                    <div
+                      key={t.id}
+                      className="p-3 rounded-lg border border-[var(--border)] bg-[var(--background)] flex items-center justify-between gap-2 text-xs"
+                    >
+                      <div className="min-w-0">
+                        <div className="font-semibold text-[var(--foreground)] truncate">{t.title}</div>
+                        <div className="text-[11px] text-[var(--muted-foreground)] flex items-center gap-1.5 mt-0.5">
+                          <span>Jadwal: <strong>{t.next_due_date || t.due_date}</strong></span>
+                          {renderRecurrenceTag(t)}
+                        </div>
                       </div>
-                      <div className="font-bold text-[var(--foreground)]">{t.title}</div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          onClick={async () => {
+                            await personalWorkspaceApi.saveTask({ ...t, due_date: todayStr, status: 'TODO' });
+                            toast.success('Dimasukkan ke To-Do hari ini');
+                            loadWorkspace();
+                          }}
+                          className="px-2 py-1 rounded bg-sky-50 text-sky-700 font-semibold text-[11px] hover:bg-sky-100"
+                        >
+                          Kerjakan Hari Ini
+                        </button>
+                        <button
+                          onClick={() => openEditTask(t)}
+                          className="p-1 rounded hover:bg-[var(--muted)] text-[var(--muted-foreground)]"
+                        >
+                          <Edit3 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </div>
-                    <div className="flex items-center justify-between pt-2 border-t border-[var(--border)]">
-                      <span className="text-[11px] text-[var(--muted-foreground)]">{t.category}</span>
-                      <button
-                        onClick={() => handlePullToKanbanToday(t)}
-                        className="px-2.5 py-1 rounded-lg bg-sky-500/10 hover:bg-sky-500/20 text-sky-700 font-bold text-[11px]"
-                      >
-                        Tarik ke Kanban Hari Ini
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
 
       {/* ============================================================
-          TAB 2: KALENDAR JURNAL & OVERVIEW SEMUA TASK (INTERACTIVE MONTHLY CALENDAR)
+          VIEW 2: KALENDAR OVERVIEW SEMUA TASK & JURNAL HARIAN
       ============================================================ */}
       {activeTab === 'calendar' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          {/* Interactive Monthly Calendar Overview (7 Cols) */}
-          <div className="lg:col-span-7 bg-[var(--card)] border border-[var(--border)] rounded-2xl p-6 shadow-sm space-y-4">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          {/* Monthly Grid (8 Cols) */}
+          <div className="lg:col-span-8 bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 shadow-2xs space-y-4">
             <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-lg font-bold text-[var(--foreground)] capitalize">
-                  Kalendar Overview Task & Jurnal — {calendarGrid.monthLabel}
-                </h2>
-                <p className="text-xs text-[var(--muted-foreground)]">
-                  Klik tanggal mana saja untuk melihat semua task (termasuk proyeksi repetitif), archive selesai, atau mengisi Jurnal Harian pada tanggal tersebut.
-                </p>
-              </div>
-              <div className="flex items-center gap-1.5">
+              <h2 className="text-base font-bold text-[var(--foreground)] capitalize">
+                {calendarGrid.monthLabel}
+              </h2>
+              <div className="flex items-center gap-1">
                 <button
                   onClick={() =>
                     setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() - 1, 1))
                   }
-                  className="p-2 rounded-xl border border-[var(--border)] hover:bg-[var(--muted)]"
+                  className="p-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--muted)]"
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
@@ -1543,9 +1276,8 @@ export default function PersonalWorkspacePage() {
                     const now = new Date();
                     setCalendarMonth(new Date(now.getFullYear(), now.getMonth(), 1));
                     setSelectedDate(todayStr);
-                    setJournalForm((prev) => ({ ...prev, journal_date: todayStr }));
                   }}
-                  className="px-3 py-1.5 rounded-xl border border-[var(--border)] text-xs font-bold hover:bg-[var(--muted)]"
+                  className="px-3 py-1 rounded-lg border border-[var(--border)] text-xs font-semibold hover:bg-[var(--muted)]"
                 >
                   Hari Ini
                 </button>
@@ -1553,47 +1285,40 @@ export default function PersonalWorkspacePage() {
                   onClick={() =>
                     setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 1))
                   }
-                  className="p-2 rounded-xl border border-[var(--border)] hover:bg-[var(--muted)]"
+                  className="p-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--muted)]"
                 >
                   <ChevronRight className="w-4 h-4" />
                 </button>
               </div>
             </div>
 
-            {/* Day Headers */}
-            <div className="grid grid-cols-7 gap-1.5 text-center text-[11px] font-bold text-[var(--muted-foreground)] uppercase">
+            <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-[var(--muted-foreground)]">
               {['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'].map((d) => (
-                <div key={d} className="py-1.5">{d}</div>
+                <div key={d} className="py-1">{d}</div>
               ))}
             </div>
 
-            {/* Calendar Days Grid */}
             <div className="grid grid-cols-7 gap-1.5">
               {calendarGrid.cells.map((cell, idx) => {
-                if (!cell) {
-                  return <div key={`empty-${idx}`} className="h-24 rounded-xl bg-[var(--muted)]/20" />;
-                }
+                if (!cell) return <div key={`e-${idx}`} className="h-24 rounded-xl bg-[var(--muted)]/20" />;
                 return (
                   <button
                     key={cell.dateStr}
                     type="button"
-                    onClick={() => {
-                      setSelectedDate(cell.dateStr);
-                      setJournalForm((prev) => ({ ...prev, journal_date: cell.dateStr }));
-                    }}
+                    onClick={() => setSelectedDate(cell.dateStr)}
                     className={`h-24 p-2 rounded-xl border text-left flex flex-col justify-between transition-all overflow-hidden ${
                       cell.isSelected
-                        ? 'border-2 border-sky-600 bg-sky-500/10 shadow-sm'
+                        ? 'border-sky-600 ring-2 ring-sky-500/20 bg-sky-50/40'
                         : cell.isToday
-                        ? 'border-emerald-500/60 bg-emerald-500/5'
-                        : 'border-[var(--border)] bg-[var(--background)] hover:border-sky-400'
+                        ? 'border-emerald-500/60 bg-emerald-50/20'
+                        : 'border-[var(--border)] bg-[var(--background)] hover:border-sky-300'
                     }`}
                   >
                     <div className="flex items-center justify-between w-full">
                       <span
                         className={`text-xs font-bold ${
                           cell.isToday
-                            ? 'px-1.5 py-0.5 rounded-md bg-emerald-600 text-white'
+                            ? 'w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[11px]'
                             : 'text-[var(--foreground)]'
                         }`}
                       >
@@ -1601,26 +1326,26 @@ export default function PersonalWorkspacePage() {
                       </span>
                       <div className="flex items-center gap-1">
                         {cell.journals.length > 0 && (
-                          <span className="w-2 h-2 rounded-full bg-amber-500" title="Ada Jurnal Harian" />
+                          <span className="w-1.5 h-1.5 rounded-full bg-sky-500" title="Ada Jurnal" />
                         )}
                         {cell.completedCount > 0 && (
-                          <span className="w-2 h-2 rounded-full bg-emerald-500" title="Ada Task Selesai" />
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" title="Ada Task Selesai" />
                         )}
                       </div>
                     </div>
 
-                    <div className="space-y-0.5 w-full overflow-hidden">
+                    <div className="space-y-0.5 w-full">
                       {cell.tasks.slice(0, 2).map((t) => (
                         <div
                           key={t.id}
-                          className="px-1.5 py-0.5 rounded text-[9px] font-semibold truncate bg-sky-500/15 text-sky-800 dark:text-sky-300"
+                          className="px-1.5 py-0.5 rounded text-[10px] font-medium truncate bg-[var(--muted)] text-[var(--foreground)]"
                         >
                           {t.title}
                         </div>
                       ))}
                       {cell.tasks.length > 2 && (
-                        <div className="text-[9px] font-bold text-[var(--muted-foreground)] pl-1">
-                          +{cell.tasks.length - 2} task lainnya
+                        <div className="text-[9px] text-[var(--muted-foreground)] font-semibold pl-1">
+                          +{cell.tasks.length - 2} lainnya
                         </div>
                       )}
                     </div>
@@ -1630,19 +1355,14 @@ export default function PersonalWorkspacePage() {
             </div>
           </div>
 
-          {/* Right Panel (5 Cols): Detail Tanggal Terpilih (Overview Task Tanggal Itu + Form Jurnal Harian) */}
-          <div className="lg:col-span-5 space-y-5">
-            {/* Overview Semua Task pada Tanggal Terpilih */}
-            <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 shadow-sm space-y-3">
-              <div className="flex items-center justify-between">
-                <div>
-                  <span className="text-[10px] font-bold uppercase text-sky-600">
-                    DETAIL TANGGAL KALENDAR
-                  </span>
-                  <h3 className="text-base font-bold text-[var(--foreground)]">
-                    Overview Task & Jadwal — {selectedDate}
-                  </h3>
-                </div>
+          {/* Right Day Inspector (4 Cols): Agenda Tanggal Terpilih */}
+          <div className="lg:col-span-4 bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 shadow-2xs space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-[var(--border)]">
+              <div>
+                <div className="text-[11px] font-semibold text-[var(--muted-foreground)]">Agenda Tanggal</div>
+                <h3 className="text-base font-bold text-[var(--foreground)]">{selectedDate}</h3>
+              </div>
+              <div className="flex items-center gap-1.5">
                 <button
                   onClick={() => {
                     const d = new Date(`${selectedDate}T00:00:00Z`);
@@ -1653,7 +1373,6 @@ export default function PersonalWorkspacePage() {
                       category: 'Operasional GA',
                       priority: 'HIGH',
                       status: 'TODO',
-                      is_pinned: false,
                       is_recurring: false,
                       recurrence_type: 'NONE',
                       dayOfWeek: d.getUTCDay(),
@@ -1661,385 +1380,322 @@ export default function PersonalWorkspacePage() {
                       specificDatesText: selectedDate,
                       due_date: selectedDate,
                       checklistText: '',
-                      tagsText: 'Terjadwal',
                     });
                     setTaskModalOpen(true);
                   }}
-                  className="px-3 py-1.5 rounded-xl bg-sky-600 text-white text-xs font-bold"
+                  className="px-2.5 py-1.5 rounded-lg bg-[var(--primary)] text-white text-xs font-semibold"
                 >
-                  + Task di Tgl Ini
+                  + Task
+                </button>
+                <button
+                  onClick={() => {
+                    setJournalForm({
+                      id: null,
+                      journal_date: selectedDate,
+                      title: '',
+                      description: '',
+                      category: 'Operasional GA',
+                      attachments: [],
+                    });
+                    setJournalModalOpen(true);
+                  }}
+                  className="px-2.5 py-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--muted)] text-xs font-semibold"
+                >
+                  + Jurnal
                 </button>
               </div>
+            </div>
 
-              <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
-                {(store.tasks || [])
+            {/* Tasks Scheduled on Selected Date */}
+            <div className="space-y-2">
+              <div className="text-xs font-bold text-[var(--muted-foreground)] uppercase tracking-wider">
+                Task pada Tanggal Ini
+              </div>
+              {(store.tasks || []).filter((t) => isTaskScheduledOnDate(t, selectedDate)).length === 0 ? (
+                <p className="text-xs text-[var(--muted-foreground)] py-3">
+                  Tidak ada task yang dijadwalkan pada tanggal ini.
+                </p>
+              ) : (
+                (store.tasks || [])
                   .filter((t) => isTaskScheduledOnDate(t, selectedDate))
                   .map((t) => (
                     <div
                       key={t.id}
                       className="p-3 rounded-xl border border-[var(--border)] bg-[var(--background)] flex items-center justify-between gap-2 text-xs"
                     >
-                      <div>
-                        <div className="flex items-center gap-1.5">
-                          {renderRecurrenceBadge(t)}
-                          <span className="font-bold text-[var(--foreground)]">{t.title}</span>
-                        </div>
-                        <div className="text-[11px] text-[var(--muted-foreground)] mt-0.5">
-                          Kategori: {t.category} • Status Kanban: <strong>{t.status}</strong>
+                      <div className="min-w-0">
+                        <div className="font-semibold text-[var(--foreground)]">{t.title}</div>
+                        <div className="flex items-center gap-1.5 mt-1">
+                          <span className="text-[11px] text-[var(--muted-foreground)]">{t.category}</span>
+                          {renderRecurrenceTag(t)}
                         </div>
                       </div>
                       <button
-                        onClick={() => openSystemAssistedArchiveModal(t)}
-                        className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold shrink-0"
+                        onClick={() => openSystemArchiveModal(t)}
+                        className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold shrink-0 hover:bg-emerald-600 hover:text-white"
                       >
                         Selesai
                       </button>
                     </div>
-                  ))}
-              </div>
+                  ))
+              )}
             </div>
 
-            {/* Form Jurnal Harian pada Tanggal Terpilih */}
-            <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 shadow-sm space-y-3.5">
-              <div className="flex items-center justify-between">
-                <h3 className="font-bold text-base text-[var(--foreground)]">
-                  Isi Jurnal Harian & Lampiran ({journalForm.journal_date})
-                </h3>
+            {/* Journals on Selected Date */}
+            <div className="space-y-2 pt-3 border-t border-[var(--border)]">
+              <div className="text-xs font-bold text-[var(--muted-foreground)] uppercase tracking-wider">
+                Jurnal & Catatan ({selectedDate})
               </div>
-
-              <div className="flex flex-wrap gap-1.5">
-                {JOURNAL_TEMPLATES.map((tpl, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() =>
-                      setJournalForm((prev) => ({
-                        ...prev,
-                        journal_date: selectedDate,
-                        title: tpl.title,
-                        category: tpl.category,
-                        description: tpl.description,
-                        tagsText: tpl.tags,
-                      }))
-                    }
-                    className="px-2.5 py-1 rounded-lg bg-sky-500/10 text-sky-700 text-[11px] font-bold"
-                  >
-                    + {tpl.name}
-                  </button>
-                ))}
-              </div>
-
-              <form onSubmit={handleSaveJournal} className="space-y-3 text-xs">
-                <div className="grid grid-cols-2 gap-2.5">
-                  <input
-                    type="date"
-                    value={journalForm.journal_date}
-                    onChange={(e) => {
-                      setJournalForm({ ...journalForm, journal_date: e.target.value });
-                      setSelectedDate(e.target.value);
-                    }}
-                    className="px-3 py-2 bg-[var(--background)] border border-[var(--border)] rounded-xl font-bold"
-                    required
-                  />
-                  <select
-                    value={journalForm.category}
-                    onChange={(e) => setJournalForm({ ...journalForm, category: e.target.value })}
-                    className="px-3 py-2 bg-[var(--background)] border border-[var(--border)] rounded-xl font-semibold"
-                  >
-                    {CATEGORIES.map((c) => (
-                      <option key={c} value={c}>{c}</option>
-                    ))}
-                  </select>
-                </div>
-
-                <input
-                  type="text"
-                  placeholder="Judul Jurnal Harian..."
-                  value={journalForm.title}
-                  onChange={(e) => setJournalForm({ ...journalForm, title: e.target.value })}
-                  className="w-full px-3.5 py-2.5 bg-[var(--background)] border border-[var(--border)] rounded-xl font-bold"
-                  required
-                />
-
-                <textarea
-                  rows={5}
-                  placeholder="Deskripsi materi, catatan harian, atau evaluasi..."
-                  value={journalForm.description}
-                  onChange={(e) => setJournalForm({ ...journalForm, description: e.target.value })}
-                  className="w-full px-3.5 py-2.5 bg-[var(--background)] border border-[var(--border)] rounded-xl"
-                  required
-                />
-
-                <label className="flex items-center justify-center gap-2 p-3 rounded-xl border border-dashed border-[var(--border)] bg-[var(--background)] hover:border-sky-500 cursor-pointer">
-                  <Paperclip className="w-4 h-4 text-sky-600" />
-                  <span className="font-bold">Tambah Lampiran File / Foto</span>
-                  <input
-                    type="file"
-                    multiple
-                    accept=".pdf,.jpg,.jpeg,.png,.xlsx,.docx"
-                    onChange={handleAddJournalFiles}
-                    className="hidden"
-                  />
-                </label>
-
-                {Array.isArray(journalForm.attachments) && journalForm.attachments.length > 0 && (
-                  <div className="space-y-1">
-                    {journalForm.attachments.map((att, idx) => (
-                      <div key={idx} className="px-2.5 py-1.5 rounded bg-[var(--muted)] flex justify-between">
-                        <span className="truncate max-w-[200px]">{att.fileName}</span>
+              {(store.journals || []).filter((j) => j.journal_date === selectedDate).length === 0 ? (
+                <p className="text-xs text-[var(--muted-foreground)] py-3">
+                  Belum ada catatan jurnal pada tanggal ini.
+                </p>
+              ) : (
+                (store.journals || [])
+                  .filter((j) => j.journal_date === selectedDate)
+                  .map((j) => (
+                    <div
+                      key={j.id}
+                      className="p-3 rounded-xl border border-[var(--border)] bg-[var(--background)] space-y-1.5 text-xs"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="font-semibold text-[var(--foreground)]">{j.title}</span>
                         <button
-                          type="button"
-                          onClick={() =>
-                            setJournalForm((prev) => ({
-                              ...prev,
-                              attachments: prev.attachments.filter((_, i) => i !== idx),
-                            }))
-                          }
-                          className="text-rose-600 font-bold"
+                          onClick={() => {
+                            setJournalForm({
+                              id: j.id,
+                              journal_date: j.journal_date,
+                              title: j.title,
+                              description: j.description,
+                              category: j.category || 'Operasional GA',
+                              attachments: Array.isArray(j.attachments) ? j.attachments : [],
+                            });
+                            setJournalModalOpen(true);
+                          }}
+                          className="text-sky-600 font-semibold text-[11px]"
                         >
-                          Hapus
+                          Edit
                         </button>
                       </div>
-                    ))}
-                  </div>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={savingJournal}
-                  className="w-full py-2.5 rounded-xl bg-[var(--primary)] text-white font-bold"
-                >
-                  {savingJournal ? 'Menyimpan...' : 'Simpan Jurnal ke Kalendar & Archive'}
-                </button>
-              </form>
+                      <p className="text-[var(--muted-foreground)] whitespace-pre-line line-clamp-3">
+                        {j.description}
+                      </p>
+                      {Array.isArray(j.attachments) && j.attachments.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5 pt-1">
+                          {j.attachments.map((att, i) => (
+                            <button
+                              key={i}
+                              onClick={() => setPreviewAttachment(att)}
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[var(--muted)] text-[11px] text-sky-700 font-medium"
+                            >
+                              <Paperclip className="w-3 h-3" /> {att.fileName}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ))
+              )}
             </div>
           </div>
         </div>
       )}
 
       {/* ============================================================
-          TAB 3: ARCHIVE HARIAN & PENCATATAN DETAIL DIBANTU SISTEM
+          VIEW 3: ARCHIVE & JURNAL HARIAN + FILTER RANGE DOWNLOAD
       ============================================================ */}
       {activeTab === 'archive' && (
-        <div className="space-y-5">
-          <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-6 shadow-sm">
-            <h2 className="text-lg font-bold text-[var(--foreground)] flex items-center gap-2">
-              <Archive className="w-5 h-5 text-emerald-600" />
-              Buku Archive Harian (Task Selesai & Jurnal Terarsip Otomatis)
-            </h2>
-            <p className="text-xs text-[var(--muted-foreground)] mt-0.5">
-              Setiap pekerjaan Kanban yang selesai beserta Jurnal Harian dikelompokkan per tanggal dengan pencatatan waktu, rincian checklist, dan siklus repetitif berikutnya secara otomatis.
-            </p>
+        <div className="space-y-4">
+          {/* Clean Date Range Filter & Export Bar */}
+          <div className="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="font-semibold text-[var(--muted-foreground)]">Periode:</span>
+              <input
+                type="date"
+                value={exportRange.startDate}
+                onChange={(e) => setExportRange({ ...exportRange, startDate: e.target.value })}
+                className="px-2.5 py-1.5 bg-[var(--background)] border border-[var(--border)] rounded-lg font-medium"
+              />
+              <span className="text-[var(--muted-foreground)]">s/d</span>
+              <input
+                type="date"
+                value={exportRange.endDate}
+                onChange={(e) => setExportRange({ ...exportRange, endDate: e.target.value })}
+                className="px-2.5 py-1.5 bg-[var(--background)] border border-[var(--border)] rounded-lg font-medium"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                onClick={handleDownloadPdfRange}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold"
+              >
+                <FileText className="w-3.5 h-3.5" /> Download PDF
+              </button>
+              <button
+                onClick={handleDownloadExcelRange}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold"
+              >
+                <FileSpreadsheet className="w-3.5 h-3.5" /> Download Excel
+              </button>
+              {rangeData.attachments.length > 0 && (
+                <button
+                  onClick={handleDownloadAllAttachments}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--muted)] text-xs font-semibold"
+                >
+                  <Download className="w-3.5 h-3.5" /> Lampiran ({rangeData.attachments.length})
+                </button>
+              )}
+            </div>
           </div>
 
-          {dailyArchivesByDate.length === 0 ? (
-            <div className="text-center py-16 bg-[var(--card)] border border-[var(--border)] rounded-2xl text-xs text-[var(--muted-foreground)]">
-              Belum ada arsip harian.
+          {/* Daily Timeline Feed */}
+          {dailyArchives.length === 0 ? (
+            <div className="py-16 text-center bg-[var(--card)] border border-[var(--border)] rounded-2xl text-xs text-[var(--muted-foreground)]">
+              Belum ada arsip pekerjaan atau jurnal pada rentang tanggal ini.
             </div>
           ) : (
-            dailyArchivesByDate.map((group) => (
-              <div
-                key={group.date}
-                className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-6 shadow-sm space-y-4"
-              >
-                <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
-                  <div className="flex items-center gap-2.5">
-                    <span className="px-3 py-1 rounded-xl bg-emerald-500/10 text-emerald-700 font-mono font-bold text-sm">
-                      {group.date}
-                    </span>
-                    <span className="text-xs font-bold text-[var(--muted-foreground)]">
-                      {group.items.length} Pencatatan Terarsip
-                    </span>
+            <div className="space-y-4">
+              {dailyArchives.map((group) => (
+                <div
+                  key={group.date}
+                  className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 space-y-3 shadow-2xs"
+                >
+                  <div className="flex items-center justify-between pb-2.5 border-b border-[var(--border)]">
+                    <span className="text-sm font-bold text-[var(--foreground)]">{group.date}</span>
+                    <span className="text-xs text-[var(--muted-foreground)]">{group.items.length} catatan</span>
                   </div>
-                </div>
 
-                <div className="space-y-3">
-                  {group.items.map((item) => (
-                    <div
-                      key={item.id}
-                      className="p-4 rounded-xl border border-[var(--border)] bg-[var(--background)] space-y-2 text-xs"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <span
-                            className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                              item.type === 'TASK_ARCHIVE'
-                                ? 'bg-emerald-100 text-emerald-800'
-                                : 'bg-sky-100 text-sky-800'
-                            }`}
-                          >
-                            {item.type === 'TASK_ARCHIVE' ? '✓ KANBAN TASK SELESAI' : '📖 JURNAL HARIAN'}
-                          </span>
-                          <span className="px-2 py-0.5 rounded bg-[var(--muted)] font-semibold text-[10px]">
-                            {item.category}
-                          </span>
-                          <h4 className="font-bold text-sm text-[var(--foreground)]">{item.title}</h4>
+                  <div className="divide-y divide-[var(--border)]">
+                    {group.items.map((item) => (
+                      <div key={item.id} className="py-3 first:pt-1 last:pb-1 space-y-1.5 text-xs">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <span
+                              className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
+                                item.type === 'TASK'
+                                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                  : 'bg-sky-50 text-sky-700 border border-sky-200'
+                              }`}
+                            >
+                              {item.type === 'TASK' ? 'Task Selesai' : 'Jurnal Harian'}
+                            </span>
+                            <span className="font-semibold text-sm text-[var(--foreground)]">{item.title}</span>
+                            <span className="text-[11px] text-[var(--muted-foreground)]">• {item.category}</span>
+                          </div>
+
+                          <div className="flex items-center gap-2">
+                            {item.time && (
+                              <span className="text-[11px] font-mono text-[var(--muted-foreground)]">{item.time}</span>
+                            )}
+                            {item.journalId && (
+                              <>
+                                <button
+                                  onClick={() => {
+                                    const j = item.rawJournal;
+                                    setJournalForm({
+                                      id: j.id,
+                                      journal_date: j.journal_date,
+                                      title: j.title,
+                                      description: j.description,
+                                      category: j.category || 'Operasional GA',
+                                      attachments: Array.isArray(j.attachments) ? j.attachments : [],
+                                    });
+                                    setJournalModalOpen(true);
+                                  }}
+                                  className="text-sky-600 hover:underline font-medium"
+                                >
+                                  Edit
+                                </button>
+                                <button
+                                  onClick={async () => {
+                                    if (window.confirm('Hapus catatan ini?')) {
+                                      await personalWorkspaceApi.deleteJournal(item.journalId);
+                                      loadWorkspace();
+                                    }
+                                  }}
+                                  className="text-rose-600 hover:underline font-medium"
+                                >
+                                  Hapus
+                                </button>
+                              </>
+                            )}
+                          </div>
                         </div>
-                        {item.journalId && (
-                          <button
-                            onClick={async () => {
-                              if (window.confirm('Hapus catatan arsip jurnal ini?')) {
-                                await personalWorkspaceApi.deleteJournal(item.journalId);
-                                loadWorkspace(true);
-                              }
-                            }}
-                            className="text-rose-600 font-bold text-[11px]"
-                          >
-                            Hapus
-                          </button>
+
+                        <p className="text-[var(--muted-foreground)] whitespace-pre-line leading-relaxed">
+                          {item.content}
+                        </p>
+
+                        {item.attachments.length > 0 && (
+                          <div className="flex flex-wrap gap-2 pt-1">
+                            {item.attachments.map((att, idx) => (
+                              <div
+                                key={idx}
+                                className="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-[var(--muted)] text-xs"
+                              >
+                                <Paperclip className="w-3 h-3 text-sky-600" />
+                                <span className="font-medium">{att.fileName}</span>
+                                <button
+                                  onClick={() => setPreviewAttachment(att)}
+                                  className="text-sky-600 font-semibold"
+                                >
+                                  Lihat
+                                </button>
+                                <a
+                                  href={att.fileUrl}
+                                  download={att.fileName}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="text-emerald-600 font-semibold"
+                                >
+                                  Unduh
+                                </a>
+                              </div>
+                            ))}
+                          </div>
                         )}
                       </div>
-
-                      <div className="p-3 rounded-lg bg-[var(--card)] border border-[var(--border)] whitespace-pre-line font-mono text-[11px] text-[var(--foreground)]/90 leading-relaxed">
-                        {item.note || item.description}
-                      </div>
-
-                      {Array.isArray(item.attachments) && item.attachments.length > 0 && (
-                        <div className="flex flex-wrap gap-2 pt-1">
-                          {item.attachments.map((att, idx) => (
-                            <div
-                              key={idx}
-                              className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-[var(--muted)] text-xs"
-                            >
-                              <Paperclip className="w-3 h-3 text-sky-600" />
-                              <span className="font-semibold">{att.fileName}</span>
-                              <button
-                                onClick={() => setPreviewAttachment(att)}
-                                className="text-sky-600 font-bold"
-                              >
-                                Lihat
-                              </button>
-                              <a
-                                href={att.fileUrl}
-                                download={att.fileName}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="text-emerald-600 font-bold"
-                              >
-                                Unduh
-                              </a>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  ))}
+                    ))}
+                  </div>
                 </div>
-              </div>
-            ))
+              ))}
+            </div>
           )}
         </div>
       )}
 
       {/* ============================================================
-          TAB 4: DOWNLOAD MATERI BERDASARKAN RENTANG TANGGAL
-      ============================================================ */}
-      {activeTab === 'download' && (
-        <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-6 shadow-sm space-y-5">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-              <h2 className="text-xl font-bold text-[var(--foreground)]">
-                Pusat Unduh Materi, Jurnal & Archive Harian (Rentang Tanggal)
-              </h2>
-              <p className="text-xs text-[var(--muted-foreground)] mt-0.5">
-                Pilih rentang tanggal (dari kapan ke kapan) untuk mengunduh kompilasi jurnal, pencatatan archive harian, dan seluruh berkas lampiran.
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-1.5">
-              {[
-                { id: '7D', label: '7 Hari Terakhir' },
-                { id: '14D', label: '14 Hari Terakhir' },
-                { id: 'THIS_MONTH', label: 'Bulan Ini' },
-                { id: 'ALL_YEAR', label: 'Tahun Ini' },
-              ].map((p) => (
-                <button
-                  key={p.id}
-                  onClick={() => applyRangePreset(p.id)}
-                  className="px-3 py-1.5 rounded-xl bg-[var(--muted)] hover:bg-[var(--border)] text-xs font-bold"
-                >
-                  {p.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end bg-[var(--background)] p-4 rounded-2xl border border-[var(--border)]">
-            <div className="md:col-span-3">
-              <label className="block text-xs font-bold mb-1">Dari Tanggal</label>
-              <input
-                type="date"
-                value={exportRange.startDate}
-                onChange={(e) => setExportRange({ ...exportRange, startDate: e.target.value })}
-                className="w-full px-3.5 py-2.5 text-xs font-bold bg-[var(--card)] border border-[var(--border)] rounded-xl"
-              />
-            </div>
-            <div className="md:col-span-3">
-              <label className="block text-xs font-bold mb-1">Sampai Tanggal</label>
-              <input
-                type="date"
-                value={exportRange.endDate}
-                onChange={(e) => setExportRange({ ...exportRange, endDate: e.target.value })}
-                className="w-full px-3.5 py-2.5 text-xs font-bold bg-[var(--card)] border border-[var(--border)] rounded-xl"
-              />
-            </div>
-            <div className="md:col-span-6 flex flex-wrap items-center gap-2.5">
-              <button
-                onClick={handleDownloadPdfRange}
-                className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm"
-              >
-                <FileText className="w-4 h-4" />
-                Download Buku Materi (PDF)
-              </button>
-              <button
-                onClick={handleDownloadExcelRange}
-                className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm"
-              >
-                <FileSpreadsheet className="w-4 h-4" />
-                Download Rekap (Excel)
-              </button>
-              <button
-                onClick={handleDownloadAllAttachmentsInRange}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-sm"
-              >
-                <Download className="w-4 h-4" />
-                Unduh Semua Lampiran ({rangeData.attachments.length})
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ============================================================
-          MODAL SETTING TASK, TANGGAL / HARI & SIKLUS REPETITIF
+          MODAL 1: SETTING TASK & JADWAL REPETITIF
       ============================================================ */}
       {taskModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between">
-              <h3 className="font-bold text-lg text-[var(--foreground)]">
-                {taskForm.id ? 'Edit Pengaturan Task & Jadwal Kanban' : 'Setting Task, Tanggal/Hari & Repetitif'}
+              <h3 className="font-bold text-base text-[var(--foreground)]">
+                {taskForm.id ? 'Edit Task & Jadwal' : 'Task / Rutinitas Baru'}
               </h3>
               <button onClick={() => setTaskModalOpen(false)} className="p-1 rounded hover:bg-[var(--muted)]">
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleSaveTaskModal} className="space-y-3.5 text-xs">
+            <form onSubmit={handleSaveTaskModal} className="space-y-3 text-xs">
               <div>
-                <label className="block font-bold mb-1">Judul Pekerjaan</label>
+                <label className="block font-semibold mb-1">Nama Pekerjaan</label>
                 <input
                   type="text"
                   value={taskForm.title}
                   onChange={(e) => setTaskForm({ ...taskForm, title: e.target.value })}
-                  placeholder="Contoh: Pemeriksaan Harian Approval Bus & Fuel..."
-                  className="w-full px-3.5 py-2.5 bg-[var(--background)] border border-[var(--border)] rounded-xl font-bold"
+                  placeholder="Contoh: Verifikasi laporan harian..."
+                  className="w-full px-3 py-2 bg-[var(--background)] border border-[var(--border)] rounded-xl font-medium"
                   required
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block font-bold mb-1">Kategori</label>
+                  <label className="block font-semibold mb-1">Kategori</label>
                   <select
                     value={taskForm.category}
                     onChange={(e) => setTaskForm({ ...taskForm, category: e.target.value })}
@@ -2051,11 +1707,11 @@ export default function PersonalWorkspacePage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block font-bold mb-1">Prioritas</label>
+                  <label className="block font-semibold mb-1">Prioritas</label>
                   <select
                     value={taskForm.priority}
                     onChange={(e) => setTaskForm({ ...taskForm, priority: e.target.value })}
-                    className="w-full px-3 py-2 bg-[var(--background)] border border-[var(--border)] rounded-xl font-bold"
+                    className="w-full px-3 py-2 bg-[var(--background)] border border-[var(--border)] rounded-xl"
                   >
                     {PRIORITIES.map((p) => (
                       <option key={p.value} value={p.value}>{p.label}</option>
@@ -2064,11 +1720,9 @@ export default function PersonalWorkspacePage() {
                 </div>
               </div>
 
-              <div className="p-3.5 rounded-xl bg-sky-500/5 border border-sky-500/20 space-y-3">
+              <div className="p-3 rounded-xl bg-[var(--muted)]/50 border border-[var(--border)] space-y-2.5">
                 <div>
-                  <label className="block font-bold text-sky-700 mb-1">
-                    Pengaturan Jadwal Masuk Kanban (Hari / Tanggal / Siklus Repetitif)
-                  </label>
+                  <label className="block font-semibold mb-1">Jadwal Pengulangan (Otomatis masuk Kanban)</label>
                   <select
                     value={taskForm.recurrence_type}
                     onChange={(e) =>
@@ -2078,7 +1732,7 @@ export default function PersonalWorkspacePage() {
                         is_recurring: e.target.value !== 'NONE',
                       })
                     }
-                    className="w-full px-3 py-2.5 bg-[var(--card)] border border-[var(--border)] rounded-xl font-bold"
+                    className="w-full px-3 py-2 bg-[var(--card)] border border-[var(--border)] rounded-xl font-semibold"
                   >
                     {RECURRENCE_OPTIONS.map((opt) => (
                       <option key={opt.value} value={opt.value}>{opt.label}</option>
@@ -2088,26 +1742,22 @@ export default function PersonalWorkspacePage() {
 
                 {taskForm.recurrence_type === 'WEEKLY' && (
                   <div>
-                    <label className="block font-bold mb-1">Setting Hari Masuk Kanban Otomatis</label>
+                    <label className="block font-semibold mb-1">Setiap Hari</label>
                     <select
                       value={taskForm.dayOfWeek}
                       onChange={(e) => setTaskForm({ ...taskForm, dayOfWeek: e.target.value })}
                       className="w-full px-3 py-2 bg-[var(--card)] border border-[var(--border)] rounded-xl"
                     >
-                      <option value={1}>Setiap Hari Senin</option>
-                      <option value={2}>Setiap Hari Selasa</option>
-                      <option value={3}>Setiap Hari Rabu</option>
-                      <option value={4}>Setiap Hari Kamis</option>
-                      <option value={5}>Setiap Hari Jumat</option>
-                      <option value={6}>Setiap Hari Sabtu</option>
-                      <option value={0}>Setiap Hari Minggu</option>
+                      {DAY_NAMES_ID.map((name, idx) => (
+                        <option key={idx} value={idx}>{name}</option>
+                      ))}
                     </select>
                   </div>
                 )}
 
                 {taskForm.recurrence_type === 'MONTHLY' && (
                   <div>
-                    <label className="block font-bold mb-1">Setting Tanggal Setiap Bulan (1 - 31)</label>
+                    <label className="block font-semibold mb-1">Setiap Tanggal (1 - 31)</label>
                     <input
                       type="number"
                       min={1}
@@ -2121,9 +1771,7 @@ export default function PersonalWorkspacePage() {
 
                 {taskForm.recurrence_type === 'SPECIFIC_DATE' && (
                   <div>
-                    <label className="block font-bold mb-1">
-                      Daftar Tanggal Tertentu (Format YYYY-MM-DD, pisahkan koma)
-                    </label>
+                    <label className="block font-semibold mb-1">Tanggal Tertentu (YYYY-MM-DD, pisahkan koma)</label>
                     <input
                       type="text"
                       value={taskForm.specificDatesText}
@@ -2135,20 +1783,18 @@ export default function PersonalWorkspacePage() {
                 )}
 
                 <div>
-                  <label className="block font-bold mb-1">
-                    Tanggal Aktif Masuk Kanban (Otomatis aktif di Kanban pada tanggal ini)
-                  </label>
+                  <label className="block font-semibold mb-1">Tanggal Mulai / Jatuh Tempo</label>
                   <input
                     type="date"
                     value={taskForm.due_date}
                     onChange={(e) => setTaskForm({ ...taskForm, due_date: e.target.value })}
-                    className="w-full px-3 py-2 bg-[var(--card)] border border-[var(--border)] rounded-xl font-bold"
+                    className="w-full px-3 py-2 bg-[var(--card)] border border-[var(--border)] rounded-xl"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block font-bold mb-1">Deskripsi / SOP Singkat</label>
+                <label className="block font-semibold mb-1">Catatan Singkat (Opsional)</label>
                 <textarea
                   rows={2}
                   value={taskForm.description}
@@ -2158,12 +1804,12 @@ export default function PersonalWorkspacePage() {
               </div>
 
               <div>
-                <label className="block font-bold mb-1">Sub-Checklist Langkah Kerja (1 baris = 1 langkah)</label>
+                <label className="block font-semibold mb-1">Checklist Langkah (1 baris = 1 item, opsional)</label>
                 <textarea
                   rows={3}
                   value={taskForm.checklistText}
                   onChange={(e) => setTaskForm({ ...taskForm, checklistText: e.target.value })}
-                  placeholder={"Cek laporan KM harian\nVerifikasi Berita Acara Full Tank"}
+                  placeholder={"Langkah 1\nLangkah 2"}
                   className="w-full px-3 py-2 bg-[var(--background)] border border-[var(--border)] rounded-xl"
                 />
               </div>
@@ -2172,15 +1818,15 @@ export default function PersonalWorkspacePage() {
                 <button
                   type="button"
                   onClick={() => setTaskModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-[var(--border)] font-bold"
+                  className="px-4 py-2 rounded-xl border border-[var(--border)] font-semibold"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-[var(--primary)] text-white font-bold"
+                  className="px-4 py-2 rounded-xl bg-[var(--primary)] text-white font-semibold"
                 >
-                  Simpan Pengaturan Task
+                  Simpan
                 </button>
               </div>
             </form>
@@ -2189,63 +1835,119 @@ export default function PersonalWorkspacePage() {
       )}
 
       {/* ============================================================
-          MODAL SELESAIKAN TASK -> MASUK ARCHIVE HARIAN DENGAN PENCATATAN DETAIL SISTEM
+          MODAL 2: TULIS / EDIT JURNAL HARIAN & LAMPIRAN
       ============================================================ */}
-      {completeModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+      {journalModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="font-bold text-base text-[var(--foreground)] flex items-center gap-2">
-                <Archive className="w-5 h-5 text-emerald-600" />
-                Pencatatan Detail Sistem & Arsip Harian
+              <h3 className="font-bold text-base text-[var(--foreground)]">
+                {journalForm.id ? 'Edit Jurnal Harian' : 'Tulis Jurnal Harian'}
               </h3>
-              <button onClick={() => setCompleteModal(null)} className="p-1 rounded hover:bg-[var(--muted)]">
+              <button onClick={() => setJournalModalOpen(false)} className="p-1 rounded hover:bg-[var(--muted)]">
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <p className="text-xs text-[var(--muted-foreground)]">
-              Sistem telah menyusun draf pencatatan penyelesaian secara detail di bawah ini. Anda dapat menambahkan keterangan tambahan sebelum dimasukkan ke <strong>Archive Harian</strong>.
-            </p>
+            <form onSubmit={handleSaveJournal} className="space-y-3 text-xs">
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block font-semibold mb-1">Tanggal</label>
+                  <input
+                    type="date"
+                    value={journalForm.journal_date}
+                    onChange={(e) => setJournalForm({ ...journalForm, journal_date: e.target.value })}
+                    className="w-full px-3 py-2 bg-[var(--background)] border border-[var(--border)] rounded-xl"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold mb-1">Kategori</label>
+                  <select
+                    value={journalForm.category}
+                    onChange={(e) => setJournalForm({ ...journalForm, category: e.target.value })}
+                    className="w-full px-3 py-2 bg-[var(--background)] border border-[var(--border)] rounded-xl"
+                  >
+                    {CATEGORIES.map((c) => (
+                      <option key={c} value={c}>{c}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
 
-            <form onSubmit={handleConfirmCompleteTask} className="space-y-3.5 text-xs">
               <div>
-                <label className="block font-bold mb-1">
-                  Catatan Detail Archive Harian (Dibantu Otomatis oleh Sistem)
-                </label>
-                <textarea
-                  rows={7}
-                  value={completeModal.note}
-                  onChange={(e) => setCompleteModal({ ...completeModal, note: e.target.value })}
-                  className="w-full px-3.5 py-2.5 bg-[var(--background)] border border-[var(--border)] rounded-xl font-mono text-[11px] leading-relaxed"
+                <label className="block font-semibold mb-1">Judul</label>
+                <input
+                  type="text"
+                  value={journalForm.title}
+                  onChange={(e) => setJournalForm({ ...journalForm, title: e.target.value })}
+                  placeholder="Judul catatan jurnal..."
+                  className="w-full px-3 py-2 bg-[var(--background)] border border-[var(--border)] rounded-xl font-medium"
+                  required
                 />
               </div>
 
-              <label className="flex items-center gap-2 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={completeModal.createJournal}
-                  onChange={(e) => setCompleteModal({ ...completeModal, createJournal: e.target.checked })}
-                  className="rounded accent-emerald-600"
+              <div>
+                <label className="block font-semibold mb-1">Deskripsi</label>
+                <textarea
+                  rows={5}
+                  value={journalForm.description}
+                  onChange={(e) => setJournalForm({ ...journalForm, description: e.target.value })}
+                  placeholder="Tulis rincian catatan atau materi..."
+                  className="w-full px-3 py-2 bg-[var(--background)] border border-[var(--border)] rounded-xl"
+                  required
                 />
-                <span className="font-bold text-emerald-700">
-                  Simpan juga pencatatan detail ini ke dalam Kalendar Jurnal Harian ({selectedDate})
-                </span>
-              </label>
+              </div>
 
-              <div className="flex justify-end gap-2">
+              <div>
+                <label className="flex items-center justify-center gap-2 p-2.5 rounded-xl border border-dashed border-[var(--border)] bg-[var(--background)] hover:border-sky-500 cursor-pointer font-semibold">
+                  <Paperclip className="w-4 h-4 text-sky-600" />
+                  <span>Lampirkan File / Foto</span>
+                  <input
+                    type="file"
+                    multiple
+                    accept=".pdf,.jpg,.jpeg,.png,.xlsx,.docx"
+                    onChange={handleAddJournalFiles}
+                    className="hidden"
+                  />
+                </label>
+                {Array.isArray(journalForm.attachments) && journalForm.attachments.length > 0 && (
+                  <div className="space-y-1 pt-2">
+                    {journalForm.attachments.map((att, idx) => (
+                      <div key={idx} className="px-2.5 py-1 rounded bg-[var(--muted)] flex justify-between">
+                        <span className="truncate max-w-[220px]">{att.fileName}</span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setJournalForm((prev) => ({
+                              ...prev,
+                              attachments: prev.attachments.filter((_, i) => i !== idx),
+                            }))
+                          }
+                          className="text-rose-600 font-semibold"
+                        >
+                          Hapus
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
-                  onClick={() => setCompleteModal(null)}
-                  className="px-4 py-2 rounded-xl border border-[var(--border)] font-bold"
+                  onClick={() => setJournalModalOpen(false)}
+                  className="px-4 py-2 rounded-xl border border-[var(--border)] font-semibold"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
+                  disabled={savingJournal}
+                  className="px-4 py-2 rounded-xl bg-[var(--primary)] text-white font-semibold"
                 >
-                  Simpan ke Archive Harian
+                  {savingJournal ? 'Menyimpan...' : 'Simpan Jurnal'}
                 </button>
               </div>
             </form>
@@ -2253,17 +1955,142 @@ export default function PersonalWorkspacePage() {
         </div>
       )}
 
-      {/* MODAL PREVIEW LAMPIRAN */}
-      {previewAttachment && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl max-w-3xl w-full overflow-hidden shadow-2xl">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--border)]">
-              <h3 className="font-bold text-sm text-[var(--foreground)]">{previewAttachment.fileName}</h3>
-              <button onClick={() => setPreviewAttachment(null)} className="p-1 rounded hover:bg-[var(--muted)]">
-                <X className="w-5 h-5" />
+      {/* ============================================================
+          MODAL 3: SELESAIKAN TASK -> MASUK ARCHIVE HARIAN
+      ============================================================ */}
+      {completeModal && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl max-w-md w-full p-5 shadow-xl space-y-3.5">
+            <div className="flex items-center justify-between">
+              <h3 className="font-bold text-base text-[var(--foreground)]">
+                Selesaikan & Masuk Archive Harian
+              </h3>
+              <button onClick={() => setCompleteModal(null)} className="p-1 rounded hover:bg-[var(--muted)]">
+                <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="p-6 bg-slate-950 flex items-center justify-center max-h-[75vh] overflow-auto">
+
+            <form onSubmit={handleConfirmComplete} className="space-y-3 text-xs">
+              <div>
+                <label className="block font-semibold text-[var(--muted-foreground)] mb-1">
+                  Catatan Penyelesaian (Otomatis disusun sistem, bisa Anda sesuaikan)
+                </label>
+                <textarea
+                  rows={5}
+                  value={completeModal.note}
+                  onChange={(e) => setCompleteModal({ ...completeModal, note: e.target.value })}
+                  className="w-full px-3 py-2 bg-[var(--background)] border border-[var(--border)] rounded-xl leading-relaxed"
+                />
+              </div>
+
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={completeModal.createJournal}
+                  onChange={(e) => setCompleteModal({ ...completeModal, createJournal: e.target.checked })}
+                  className="rounded accent-emerald-600"
+                />
+                <span className="font-medium">Catat juga ke dalam Jurnal Harian hari ini</span>
+              </label>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCompleteModal(null)}
+                  className="px-4 py-2 rounded-xl border border-[var(--border)] font-semibold"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold"
+                >
+                  Selesai & Arsipkan
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ============================================================
+          MODAL 4: DOWNLOAD MATERI BERDASARKAN RENTANG TANGGAL
+      ============================================================ */}
+      {exportModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="font-bold text-base text-[var(--foreground)]">
+                Unduh Materi & Archive (Rentang Tanggal)
+              </h3>
+              <button onClick={() => setExportModalOpen(false)} className="p-1 rounded hover:bg-[var(--muted)]">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div>
+                <label className="block font-semibold mb-1">Dari Tanggal</label>
+                <input
+                  type="date"
+                  value={exportRange.startDate}
+                  onChange={(e) => setExportRange({ ...exportRange, startDate: e.target.value })}
+                  className="w-full px-3 py-2 bg-[var(--background)] border border-[var(--border)] rounded-xl"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold mb-1">Sampai Tanggal</label>
+                <input
+                  type="date"
+                  value={exportRange.endDate}
+                  onChange={(e) => setExportRange({ ...exportRange, endDate: e.target.value })}
+                  className="w-full px-3 py-2 bg-[var(--background)] border border-[var(--border)] rounded-xl"
+                />
+              </div>
+            </div>
+
+            <div className="p-3 rounded-xl bg-[var(--muted)]/50 text-xs text-[var(--muted-foreground)]">
+              Ditemukan <strong>{rangeData.journals.length} Jurnal/Archive</strong> dan{' '}
+              <strong>{rangeData.attachments.length} Lampiran</strong> pada periode ini.
+            </div>
+
+            <div className="space-y-2 text-xs">
+              <button
+                onClick={handleDownloadPdfRange}
+                className="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-semibold flex items-center justify-center gap-2"
+              >
+                <FileText className="w-4 h-4" /> Download Buku Materi (PDF)
+              </button>
+              <button
+                onClick={handleDownloadExcelRange}
+                className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold flex items-center justify-center gap-2"
+              >
+                <FileSpreadsheet className="w-4 h-4" /> Download Rekap (Excel)
+              </button>
+              {rangeData.attachments.length > 0 && (
+                <button
+                  onClick={handleDownloadAllAttachments}
+                  className="w-full py-2.5 rounded-xl border border-[var(--border)] hover:bg-[var(--muted)] font-semibold flex items-center justify-center gap-2"
+                >
+                  <Download className="w-4 h-4" /> Unduh Semua Berkas Lampiran ({rangeData.attachments.length})
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL PREVIEW LAMPIRAN */}
+      {previewAttachment && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl max-w-3xl w-full overflow-hidden shadow-2xl">
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-[var(--border)]">
+              <h3 className="font-bold text-sm text-[var(--foreground)]">{previewAttachment.fileName}</h3>
+              <button onClick={() => setPreviewAttachment(null)} className="p-1 rounded hover:bg-[var(--muted)]">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-5 bg-slate-950 flex items-center justify-center max-h-[75vh] overflow-auto">
               {String(previewAttachment.fileUrl).endsWith('.pdf') ||
               String(previewAttachment.fileType).includes('pdf') ? (
                 <iframe
