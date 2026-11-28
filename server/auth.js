@@ -35,6 +35,8 @@ export function createSessionToken(user, req) {
     role: user.role,
     site: user.site || 'ALL',
     department: user.department || 'General Affairs',
+    vendor_code: user.vendor_code || 'ALL',
+    vendor_name: user.vendor_name || null,
     fp: fp // Device fingerprint
   };
 

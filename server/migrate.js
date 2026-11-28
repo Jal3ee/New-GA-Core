@@ -52,7 +52,19 @@ async function runMigration() {
 
     await client.query(sql);
 
-    console.log('✨ Skema database berhasil dibuat dan di-seed!');
+    // Jalankan skema tambahan: Bus & Fuel Monitoring + Personal Workspace (0262210037) + Mess Drafts + Reimbursement Workflow
+    const { BUS_MONITORING_SCHEMA } = await import('./busMonitoringService.js');
+    const { PERSONAL_WORKSPACE_SCHEMA } = await import('./personalWorkspaceService.js');
+    const { MESS_DRAFT_SCHEMA } = await import('./messDraftService.js');
+    await client.query(BUS_MONITORING_SCHEMA);
+    await client.query(PERSONAL_WORKSPACE_SCHEMA);
+    await client.query(MESS_DRAFT_SCHEMA);
+    const reimbSchemaPath = path.resolve(__dirname, '../database/reimbursement-period-status.sql');
+    if (fs.existsSync(reimbSchemaPath)) {
+      await client.query(fs.readFileSync(reimbSchemaPath, 'utf8'));
+    }
+
+    console.log('✨ Skema database lengkap (Core + Bus/Fuel + Personal Workspace 0262210037) berhasil dibuat dan di-seed!');
 
     // Verifikasi tabel-tabel yang terbentuk
     const res = await client.query(`

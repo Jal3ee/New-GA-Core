@@ -23,11 +23,14 @@ const InvoiceDetailPage   = lazy(() => import('./pages/docs/InvoiceDetailPage'))
 const InvoiceDashboardPage= lazy(() => import('./pages/docs/InvoiceDashboardPage'));
 const FinancePortal       = lazy(() => import('./pages/portal/FinancePortal'));
 const TicketingPage       = lazy(() => import('./pages/transport/TicketingPage'));
+const BusMonitoringAdminPage = lazy(() => import('./pages/transport/BusMonitoringAdminPage'));
+const DriverBusPwaPage    = lazy(() => import('./pages/transport/DriverBusPwaPage'));
 const SopPage             = lazy(() => import('./pages/docs/SopPage'));
 const CateringScoringPage = lazy(() => import('./pages/catering/CateringScoringPage'));
 const CateringIncidentsPage = lazy(() => import('./pages/catering/CateringIncidentsPage'));
 const ReimbursementPage   = lazy(() => import('./pages/docs/ReimbursementPage'));
 const BhpMessPage         = lazy(() => import('./pages/mess/BhpMessPage'));
+const PersonalWorkspacePage = lazy(() => import('./pages/PersonalWorkspacePage'));
 
 function App() {
   return (
@@ -39,6 +42,8 @@ function App() {
             <Routes>
               <Route path="/login" element={<LoginPage />} />
               <Route path="/finance-portal" element={<FinancePortal />} />
+              <Route path="/driver-bus-pwa" element={<DriverBusPwaPage />} />
+              <Route path="/bus-pwa" element={<Navigate to="/driver-bus-pwa" replace />} />
               <Route element={<MainLayout />}>
                 <Route path="/" element={<DashboardPage />} />
                 <Route path="/calendar" element={<CalendarPage />} />
@@ -53,10 +58,13 @@ function App() {
                 <Route path="/karyawan" element={<Navigate to="/users" replace />} />
                 <Route path="/audit-log" element={<AuditLogPage />} />
                 <Route path="/profile" element={<ProfilePage />} />
+                <Route path="/my-workspace" element={<PersonalWorkspacePage />} />
+                <Route path="/personal-workspace" element={<Navigate to="/my-workspace" replace />} />
                 
                 {/* Travel & Transport */}
                 <Route path="/transport" element={<Navigate to="/transport/ticketing" replace />} />
                 <Route path="/transport/ticketing" element={<TicketingPage />} />
+                <Route path="/transport/bus-monitoring" element={<BusMonitoringAdminPage />} />
 
                 {/* Assets */}
                 <Route path="/assets/vendor" element={<VendorContractsPage />} />

@@ -5,8 +5,9 @@ import {
   Home, Users, Building, LogOut, Menu, X, Package, Truck,
   MessageSquare, Calendar, FileText, WashingMachine,
   ChevronLeft, ChevronRight, Bell, Search, Activity,
-  Shield, ChevronDown, Utensils, Layers
+  Shield, ChevronDown, Utensils, Layers, Sparkles
 } from 'lucide-react';
+import { isExclusiveOwnerUser } from '../lib/personalWorkspaceApi';
 
 export function MainLayout() {
   const { user, checkExpiry, logout } = useAuth();
@@ -30,11 +31,12 @@ export function MainLayout() {
   }, [checkExpiry, navigate]);
 
   const isAdmin = String(user?.role || '').toLowerCase() === 'admin';
+  const isPersonalOwner = isExclusiveOwnerUser(user);
 
   // Open the parent menu automatically based on current location
   useEffect(() => {
     if (user) {
-      const activeParent = getNavItems(isAdmin).find(item =>
+      const activeParent = getNavItems(isAdmin, isPersonalOwner).find(item =>
         item.subItems?.some(sub =>
           sub.path === '/' ? location.pathname === '/' : location.pathname.startsWith(sub.path)
         )
@@ -43,13 +45,16 @@ export function MainLayout() {
         setOpenMenus(prev => ({ ...prev, [activeParent.label]: true }));
       }
     }
-  }, [location.pathname, user, isCollapsed, isAdmin]);
+  }, [location.pathname, user, isCollapsed, isAdmin, isPersonalOwner]);
 
   if (!user) return null;
 
-  function getNavItems(admin) {
+  function getNavItems(admin, personalOwner) {
     const items = [
       { label: 'Dashboard', path: '/', icon: Home },
+      ...(personalOwner
+        ? [{ label: 'Workspace & Jurnal Saya', path: '/my-workspace', icon: Sparkles }]
+        : []),
       {
         label: 'Mess Management',
         icon: Building,
@@ -65,7 +70,8 @@ export function MainLayout() {
         label: 'Travel & Transport',
         icon: Truck,
         subItems: [
-          { label: 'Ticketing Database', path: '/transport/ticketing' }
+          { label: 'Ticketing Database', path: '/transport/ticketing' },
+          { label: 'Pengawasan Bus & Fuel', path: '/transport/bus-monitoring' }
         ]
       },
       {
@@ -111,7 +117,7 @@ export function MainLayout() {
     return items;
   };
 
-  const navItems = getNavItems(isAdmin);
+  const navItems = getNavItems(isAdmin, isPersonalOwner);
 
   const handleLogout = () => {
     logout();

@@ -1,0 +1,25 @@
+{
+  "name": "Driver Bus PWA — Operasional & Fuel GA Core",
+  "short_name": "Driver Bus PWA",
+  "description": "Aplikasi PWA Operasional Driver Bus, Clock In/Out Geofencing, Odometer, Penumpang, dan Fuel Bus PT. TDK & PT. AMP",
+  "start_url": "/driver-bus-pwa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#090d16",
+  "theme_color": "#0284c7",
+  "icons": [
+    {
+      "src": "/logo-gacore.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/logo-gacore.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+name: Deploy to Jakarta Ubuntu VPS
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    name: Auto-Pull, Build, Migrate & Restart on VPS
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Auto-Deploy on VPS (43.157.224.125)
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST || '43.157.224.125' }}
+          username: ${{ secrets.VPS_USER || 'ubuntu' }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: 22
+          script: |
+            set -e
+            /var/www/ga-core/deploy-vps.sh

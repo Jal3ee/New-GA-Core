@@ -85,9 +85,11 @@ export async function uploadDirectToDrive(buffer, originalFileName, moduleName =
   const uniqueFileName = `${Date.now()}_${fileHash}_${cleanName}`;
 
   // 3. Cek apakah ada Google Cloud Service Account Credentials untuk Drive API v3 langsung
+  // ATAU integrasi Google Drive via GAS Endpoint (sehingga file tetap tersimpan di Google Drive seperti semula)
   const serviceAccountEmail = process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL;
   const privateKey = process.env.GOOGLE_PRIVATE_KEY;
   const folderId = process.env.DRIVE_FOLDER_ID;
+  const gasDriveUrl = process.env.VITE_GAS_URL || process.env.GAS_URL;
 
   if (serviceAccountEmail && privateKey && folderId) {
     try {
@@ -101,7 +103,43 @@ export async function uploadDirectToDrive(buffer, originalFileName, moduleName =
         fileUrl: driveUrl
       };
     } catch (gErr) {
-      console.warn('[Google Drive API v3] Gagal mengunggah ke Drive, beralih ke secure storage:', gErr.message);
+      console.warn('[Google Drive API v3] Gagal mengunggah ke Drive v3, mencoba jalur GAS Drive:', gErr.message);
+    }
+  }
+
+  if (gasDriveUrl && process.env.USE_GAS_DRIVE !== 'false') {
+    try {
+      const gasRes = await fetch(gasDriveUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain' },
+        body: JSON.stringify({
+          action: 'UPLOAD_FILE',
+          secret: process.env.VITE_API_SECRET || 'base_secret_123',
+          fileName: uniqueFileName,
+          mimeType,
+          moduleName,
+          fileData: `data:${mimeType};base64,${buffer.toString('base64')}`
+        }),
+        redirect: 'follow',
+        signal: AbortSignal.timeout(12000)
+      });
+      const gasText = await gasRes.text();
+      if (!gasText.startsWith('<')) {
+        const gasJson = JSON.parse(gasText);
+        const driveLink = gasJson?.fileUrl || gasJson?.data?.fileUrl || gasJson?.url;
+        if (driveLink) {
+          console.log(`[Google Drive GAS Bridge] File berhasil disimpan di Google Drive: ${driveLink}`);
+          return {
+            success: true,
+            storage: 'google_drive_gas',
+            fileName: cleanName,
+            fileSize: buffer.length,
+            fileUrl: driveLink
+          };
+        }
+      }
+    } catch (gasErr) {
+      console.warn('[Google Drive GAS Bridge] Fallback ke secure storage:', gasErr.message);
     }
   }
 

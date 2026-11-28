@@ -9,6 +9,8 @@ import express from 'express';
 import { createInvoiceService, InvoiceInputError } from './invoiceService.js';
 import { registerBhpForecast, readBhpLedger } from './bhpForecastService.js';
 import { registerMessDrafts } from './messDraftService.js';
+import { registerBusMonitoring } from './busMonitoringService.js';
+import { registerPersonalWorkspace } from './personalWorkspaceService.js';
 import { validBhpQuantity } from '../src/utils/bhpQuantity.js';
 import { calculateBhpStocks, todayMakassar } from '../src/utils/bhpForecast.js';
 import dotenv from 'dotenv';
@@ -59,6 +61,8 @@ registerReimbursementEdits(app, { query, authenticateToken, requireRole });
 registerReimbursementWorkflow(app, { query, authenticateToken, requireRole, verifySessionToken });
 registerBhpForecast(app, { query, authenticateToken });
 registerMessDrafts(app, { query, pool, authenticateToken });
+registerBusMonitoring(app, { query, pool, authenticateToken });
+registerPersonalWorkspace(app, { query, authenticateToken });
 
 app.use('/uploads', authenticateToken, express.static(path.resolve(__dirname, '../public/uploads')));
 

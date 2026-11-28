@@ -5,7 +5,16 @@ export function registerSecurityBoundary(app,{authenticateToken,requireRole}) {
   app.use('/api',(req,res,next)=>{
     res.set({'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'});
     const origin=req.headers.origin;
-    const allowed=new Set(['https://ga-core-seven.vercel.app',...(process.env.NODE_ENV!=='production'?['http://localhost:5173','http://localhost:5174','http://127.0.0.1:5173']:[])]);
+    const hostOrigin=req.headers.host?`${req.protocol||'http'}://${req.headers.host}`:null;
+    const allowed=new Set([
+      'https://ga-core-seven.vercel.app',
+      'http://43.157.224.125',
+      'https://43.157.224.125',
+      'http://43.157.224.125:3001',
+      ...(hostOrigin?[hostOrigin]:[]),
+      ...(process.env.ALLOWED_ORIGINS?process.env.ALLOWED_ORIGINS.split(',').map(s=>s.trim()):[]),
+      ...(process.env.NODE_ENV!=='production'?['http://localhost:5173','http://localhost:5174','http://127.0.0.1:5173']:[])
+    ]);
     if(origin&&!allowed.has(origin))return res.status(403).json({ok:false,error:'Origin tidak diizinkan.'});
     next();
   });
@@ -13,7 +22,7 @@ export function registerSecurityBoundary(app,{authenticateToken,requireRole}) {
   app.use('/api',(req,res,next)=>{
     const route=req.path;
     if(req.method==='POST' && route==='/public/reimbursements/lookup')return next();
-    if(req.method==='POST' && (route==='/auth/login'||route==='/action'&&req.body?.action==='LOGIN'))return next();
+    if(req.method==='POST' && (route==='/auth/login'||route==='/bus/auth/login'||route==='/action'&&req.body?.action==='LOGIN'))return next();
     if(req.method==='GET'&&route==='/health')return res.json({status:'online',system:'GA Core API'});
     if(req.method==='GET'&&route==='/cron/check-expiring'){
       const expected=process.env.CRON_SECRET,provided=req.headers.authorization;
