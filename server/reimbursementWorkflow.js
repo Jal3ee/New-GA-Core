@@ -32,7 +32,11 @@ export function registerReimbursementWorkflow(app, { query, authenticateToken, r
       const matches = (await loadRecords()).filter(record => reimbursementNikKey(record.nik) === nikKey);
       if (!matches.length) return res.json({ ok: true, employee: null, periods: [] });
       await ensureTable();
-      const groups = Object.groupBy(matches, periodKey);
+      const groups = matches.reduce((acc, item) => {
+        const k = periodKey(item);
+        (acc[k] ||= []).push(item);
+        return acc;
+      }, {});
       const keys = Object.keys(groups).sort();
       const result = await query('SELECT period_key, workflow_status, updated_at FROM reimbursement_period_status WHERE period_key = ANY($1::text[])', [keys]);
       const statusMap = new Map(result.rows.map(row => [row.period_key, row]));
