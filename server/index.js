@@ -11,6 +11,7 @@ import { registerBhpForecast, readBhpLedger } from './bhpForecastService.js';
 import { registerMessDrafts } from './messDraftService.js';
 import { registerBusMonitoring } from './busMonitoringService.js';
 import { registerPersonalWorkspace } from './personalWorkspaceService.js';
+import { registerSystemOptions } from './systemOptionsService.js';
 import { validBhpQuantity } from '../src/utils/bhpQuantity.js';
 import { calculateBhpStocks, todayMakassar } from '../src/utils/bhpForecast.js';
 import dotenv from 'dotenv';
@@ -63,6 +64,7 @@ registerBhpForecast(app, { query, authenticateToken });
 registerMessDrafts(app, { query, pool, authenticateToken });
 registerBusMonitoring(app, { query, pool, authenticateToken });
 registerPersonalWorkspace(app, { query, authenticateToken });
+registerSystemOptions(app, { query, authenticateToken, requireRole });
 
 app.use('/uploads', authenticateToken, express.static(path.resolve(__dirname, '../public/uploads')));
 

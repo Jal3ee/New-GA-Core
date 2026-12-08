@@ -13,10 +13,12 @@ import EventGanttView from '../features/calendar/components/EventGanttView';
 import EventFormModal from '../features/calendar/components/EventFormModal';
 import EventDetailDrawer from '../features/calendar/components/EventDetailDrawer';
 import { expandEvents } from '../features/calendar/utils/eventUtils';
+import { systemOptionsApi, DEFAULT_CALENDAR_CATEGORIES } from '../lib/systemOptionsApi';
 
 export default function CalendarPage() {
   const [events, setEvents] = useState([]);
   const [viewMode, setViewMode] = useState('calendar'); // 'calendar', 'gantt', 'list'
+  const [calendarCategories, setCalendarCategories] = useState(DEFAULT_CALENDAR_CATEGORIES);
   
   // Filters
   const [filterCategory, setFilterCategory] = useState('All');
@@ -78,6 +80,14 @@ export default function CalendarPage() {
 
   useEffect(() => {
     loadEvents();
+    systemOptionsApi
+      .getOptions({ group: 'calendar_category' })
+      .then((res) => {
+        if (res?.ok && Array.isArray(res.data) && res.data.length > 0) {
+          setCalendarCategories(res.data);
+        }
+      })
+      .catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -150,12 +160,20 @@ export default function CalendarPage() {
     });
   }, [events, filterCategory, filterStatus]);
 
+  const categoryColorMap = useMemo(() => {
+    const map = {};
+    calendarCategories.forEach((c) => {
+      if (c.value && c.color) map[c.value] = c.color;
+    });
+    return map;
+  }, [calendarCategories]);
+
   // 2. Expand recurring events for UI (expand window: -3 months to +12 months)
   const expandedEventsForUI = useMemo(() => {
     const startWindow = subMonths(new Date(), 3);
     const endWindow = addMonths(new Date(), 12);
-    return expandEvents(filteredEvents, startWindow, endWindow);
-  }, [filteredEvents]);
+    return expandEvents(filteredEvents, startWindow, endWindow, categoryColorMap);
+  }, [filteredEvents, categoryColorMap]);
 
   return (
     <div className="space-y-6 flex flex-col min-h-full">
@@ -176,11 +194,7 @@ export default function CalendarPage() {
               className="w-40 z-20"
               options={[
                 { value: 'All', label: 'Semua Kategori' },
-                { value: 'Meeting', label: 'Meeting' },
-                { value: 'Maintenance', label: 'Maintenance' },
-                { value: 'Audit', label: 'Audit' },
-                { value: 'Visit', label: 'Kunjungan' },
-                { value: 'Other', label: 'Lain-lain' }
+                ...calendarCategories.map((c) => ({ value: c.value, label: c.label }))
               ]}
             />
           </div>
@@ -226,6 +240,25 @@ export default function CalendarPage() {
         </div>
       </div>
 
+      {/* Category Color Legend */}
+      <div className="flex flex-wrap items-center gap-3 px-1">
+        {calendarCategories.map((c) => (
+          <button
+            key={c.value}
+            type="button"
+            onClick={() => setFilterCategory(filterCategory === c.value ? 'All' : c.value)}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border transition-all ${
+              filterCategory === c.value
+                ? 'border-[var(--foreground)] bg-[var(--card)] shadow-xs font-bold'
+                : 'border-[var(--border)] bg-[var(--card)]/70 opacity-85 hover:opacity-100'
+            }`}
+          >
+            <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: c.color || '#0F5C56' }} />
+            <span>{c.label}</span>
+          </button>
+        ))}
+      </div>
+
       {/* Main Content Area */}
       <div className="flex-1 min-h-[700px]">
         {viewMode === 'calendar' && (
@@ -259,6 +292,7 @@ export default function CalendarPage() {
         initialData={selectedEvent}
         onSave={handleSaveEvent}
         activeEmployees={activeEmployees}
+        categories={calendarCategories}
       />
 
       <EventDetailDrawer 

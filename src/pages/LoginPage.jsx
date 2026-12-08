@@ -97,11 +97,6 @@ export default function LoginPage() {
             {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Masuk'}
           </button>
         </form>
-        
-        <div className="mt-6 text-center text-sm text-[var(--muted-foreground)] space-y-1">
-          <p>Admin: NIK <strong>ADM001</strong> (atau <strong>admin</strong>) • Password: <strong>admin</strong></p>
-          <p className="text-xs text-[var(--muted-foreground)]/80">Akun lain: GL: <strong>GL001</strong> | PIC: <strong>PIC001</strong> (Password: <strong>admin</strong>)</p>
-        </div>
       </div>
     </div>
   );

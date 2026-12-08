@@ -1,12 +1,14 @@
 import { RRule, rrulestr } from 'rrule';
+import { resolveCategoryColor } from '../../../lib/systemOptionsApi';
 
-export function expandEvents(events, startDate, endDate) {
+export function expandEvents(events, startDate, endDate, categoryColorMap = {}) {
   const expanded = [];
   
   events.forEach(event => {
     const isClosed = event.status === 'Closed';
-    const bgColor = isClosed ? 'var(--muted)' : 'var(--primary)';
-    const borderColor = isClosed ? 'var(--border)' : 'var(--primary)';
+    const catColor = resolveCategoryColor(event.category, categoryColorMap);
+    const bgColor = isClosed ? 'var(--muted)' : catColor;
+    const borderColor = isClosed ? 'var(--border)' : catColor;
     const textColor = isClosed ? 'var(--muted-foreground)' : 'white';
 
     const eventTitle = event.title || event.Title || event.nama_kegiatan || event.name || 'Tanpa Judul';

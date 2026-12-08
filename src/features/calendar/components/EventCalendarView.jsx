@@ -42,8 +42,14 @@ export default function EventCalendarView({ events, onEventClick, onDateClick })
              );
           }
 
+          const eventBg = arg.event.backgroundColor || 'var(--primary)';
+          const eventBorder = arg.event.borderColor || eventBg;
+
           return (
-            <div className={`p-1.5 text-xs rounded-md w-full transition-opacity shadow-sm border overflow-hidden ${isClosed ? 'line-through opacity-60 bg-[var(--muted)] text-[var(--muted-foreground)] border-transparent' : 'bg-[var(--primary)] text-white border-[var(--primary)]'}`}>
+            <div
+              className={`p-1.5 text-xs rounded-md w-full transition-opacity shadow-sm border overflow-hidden ${isClosed ? 'line-through opacity-60 bg-[var(--muted)] text-[var(--muted-foreground)] border-transparent' : 'text-white'}`}
+              style={isClosed ? undefined : { backgroundColor: eventBg, borderColor: eventBorder }}
+            >
               {arg.timeText && <div className="font-semibold mb-0.5 opacity-90">{arg.timeText}</div>}
               <div className="whitespace-normal leading-tight font-medium">
                 {arg.event.title || arg.event.extendedProps.title || 'Tanpa Judul'}

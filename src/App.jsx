@@ -31,6 +31,7 @@ const CateringIncidentsPage = lazy(() => import('./pages/catering/CateringIncide
 const ReimbursementPage   = lazy(() => import('./pages/docs/ReimbursementPage'));
 const BhpMessPage         = lazy(() => import('./pages/mess/BhpMessPage'));
 const PersonalWorkspacePage = lazy(() => import('./pages/PersonalWorkspacePage'));
+const SettingsPage        = lazy(() => import('./pages/SettingsPage'));
 
 function App() {
   return (
@@ -57,6 +58,7 @@ function App() {
                 <Route path="/user" element={<Navigate to="/users" replace />} />
                 <Route path="/karyawan" element={<Navigate to="/users" replace />} />
                 <Route path="/audit-log" element={<AuditLogPage />} />
+                <Route path="/settings" element={<SettingsPage />} />
                 <Route path="/profile" element={<ProfilePage />} />
                 <Route path="/my-workspace" element={<PersonalWorkspacePage />} />
                 <Route path="/personal-workspace" element={<Navigate to="/my-workspace" replace />} />

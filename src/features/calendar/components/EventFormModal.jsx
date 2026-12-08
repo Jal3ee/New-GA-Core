@@ -4,8 +4,9 @@ import { X, Plus, Trash2, Calendar, Clock, Users, Check, Search, RotateCcw } fro
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
 import CustomSelect from '../../../components/ui/CustomSelect';
+import { DEFAULT_CALENDAR_CATEGORIES } from '../../../lib/systemOptionsApi';
 
-export default function EventFormModal({ isOpen, onClose, onSave, initialData = null, activeEmployees = [] }) {
+export default function EventFormModal({ isOpen, onClose, onSave, initialData = null, activeEmployees = [], categories = DEFAULT_CALENDAR_CATEGORIES }) {
   const isEdit = !!initialData;
   const { register, control, handleSubmit, reset, watch, setValue } = useForm({
     defaultValues: {
@@ -225,13 +226,10 @@ export default function EventFormModal({ isOpen, onClose, onSave, initialData = 
                     <CustomSelect 
                       value={currentCategory}
                       onChange={(val) => setValue('category', val, { shouldDirty: true })}
-                      options={[
-                        { value: 'Meeting', label: 'Meeting' },
-                        { value: 'Maintenance', label: 'Maintenance' },
-                        { value: 'Audit', label: 'Audit' },
-                        { value: 'Visit', label: 'Kunjungan' },
-                        { value: 'Other', label: 'Lain-lain' }
-                      ]}
+                      options={(categories?.length ? categories : DEFAULT_CALENDAR_CATEGORIES).filter(c => c.value !== 'Birthday').map(c => ({
+                        value: c.value,
+                        label: c.label
+                      }))}
                     />
                   </div>
 

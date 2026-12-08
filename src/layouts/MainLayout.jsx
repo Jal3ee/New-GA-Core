@@ -110,6 +110,7 @@ export function MainLayout() {
         isDividerBefore: true,
         subItems: [
           { label: 'Manajemen User', path: '/users' },
+          { label: 'Pengaturan Pilihan Sistem', path: '/settings' },
           { label: 'Audit Log', path: '/audit-log' }
         ]
       });
