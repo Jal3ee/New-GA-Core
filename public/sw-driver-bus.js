@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gacore-driver-bus-pwa-v1';
+const CACHE_NAME = 'gacore-driver-bus-pwa-v2';
 const APP_SHELL = [
   '/driver-bus-pwa',
   '/index.html',
