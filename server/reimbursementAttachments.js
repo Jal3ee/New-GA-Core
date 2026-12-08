@@ -60,6 +60,9 @@ export function registerReimbursementAttachments(app, authenticate) {
         chunks.push(chunk);
       }
       const bytes = Buffer.concat(chunks);
+      if (bytes.length === 0) {
+        return res.status(422).json({ error: 'Berkas lampiran di Google Drive kosong (0 byte). Minta pengaju mengunggah ulang berkas yang valid.' });
+      }
       const isPdf = bytes.subarray(0, 5).toString() === '%PDF-';
       const isJpg = bytes.length >= 2 && bytes[0] === 0xff && bytes[1] === 0xd8;
       const isPng = bytes.length >= 8 && bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
