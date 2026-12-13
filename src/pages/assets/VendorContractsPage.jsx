@@ -16,7 +16,6 @@ export default function VendorContractsPage() {
   const [editingContract, setEditingContract] = useState(null);
   const [siteOptions, setSiteOptions] = useState(['LBCT', 'IDMG', 'SPCT']);
   const [vendorOptions, setVendorOptions] = useState([]);
-  const [manualVendorInput, setManualVendorInput] = useState(false);
   const { showLoading, hideLoading } = useLoading();
 
   useEffect(() => {
@@ -373,48 +372,25 @@ export default function VendorContractsPage() {
             <div className="flex-1 overflow-y-auto p-6">
               <form id="vendorForm" onSubmit={handleSubmit} className="space-y-5">
                 <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <label className="block text-sm font-medium text-[var(--foreground)]">Nama Vendor <span className="text-ruby-500">*</span></label>
-                    {vendorOptions.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => setManualVendorInput(!manualVendorInput)}
-                        className="text-[11px] font-semibold text-[var(--primary)] hover:underline"
-                      >
-                        {manualVendorInput ? 'Pilih dari Master Vendor' : 'Ketik Manual'}
-                      </button>
-                    )}
-                  </div>
-                  {!manualVendorInput && vendorOptions.length > 0 ? (
-                    <CustomSelect
-                      value={formData.nama_vendor}
-                      onChange={(val) => {
-                        const matched = vendorOptions.find((v) => v.value === val);
-                        setFormData({
-                          ...formData,
-                          nama_vendor: val,
-                          site: matched?.site ? matched.site : formData.site
-                        });
-                      }}
-                      options={vendorOptions}
-                      placeholder="Pilih & cari nama vendor..."
-                      searchPlaceholder="Cari nama vendor..."
-                    />
-                  ) : (
-                    <input
-                      type="text"
-                      required
-                      value={formData.nama_vendor}
-                      onChange={(e) => setFormData({...formData, nama_vendor: e.target.value})}
-                      className="w-full px-3 py-2 border border-[var(--border)] rounded-lg bg-[var(--card)] focus:ring-2 focus:ring-[var(--ring)] focus:border-transparent transition-all outline-none"
-                    />
-                  )}
+                  <label className="block text-sm font-medium text-[var(--foreground)] mb-1">Nama Vendor <span className="text-ruby-500">*</span></label>
+                  <CustomSelect
+                    value={formData.nama_vendor}
+                    onChange={(val) => {
+                      const matched = vendorOptions.find((v) => v.value === val);
+                      setFormData({
+                        ...formData,
+                        nama_vendor: val,
+                        site: matched?.site ? matched.site : formData.site
+                      });
+                    }}
+                    options={vendorOptions}
+                    placeholder={vendorOptions.length > 0 ? 'Pilih & cari nama vendor...' : 'Belum ada vendor di Pengaturan Sistem'}
+                    searchPlaceholder="Cari nama vendor..."
+                  />
                 </div>
 
                 {(() => {
-                  const matchedVendor = !manualVendorInput
-                    ? vendorOptions.find((v) => v.value === formData.nama_vendor)
-                    : null;
+                  const matchedVendor = vendorOptions.find((v) => v.value === formData.nama_vendor);
                   const isSiteLocked = Boolean(matchedVendor?.site);
                   return (
                     <div className="grid grid-cols-2 gap-4">

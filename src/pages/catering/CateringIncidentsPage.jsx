@@ -27,7 +27,6 @@ import {
   DollarSign
 } from 'lucide-react';
 import { api as gasClient } from '../../lib/gasClient';
-import initialIncidents from '../../data/initialCateringIncidents.json';
 import { printCateringIncident } from '../../utils/cateringIncidentPrint';
 import { systemOptionsApi } from '../../lib/systemOptionsApi';
 import CustomSelect from '../../components/ui/CustomSelect';
@@ -66,9 +65,14 @@ export default function CateringIncidentsPage() {
   const [incidents, setIncidents] = useState(() => {
     try {
       const saved = localStorage.getItem('garda_catering_incidents');
-      if (saved) return JSON.parse(saved);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && !parsed.some((item) => item?.id === 'INC-202601-001' || item?.report_number === 'NCR-CAT-2026-001')) {
+          return parsed;
+        }
+      }
     } catch {}
-    return initialIncidents;
+    return [];
   });
 
   const [isLoading, setIsLoading] = useState(false);
@@ -124,11 +128,11 @@ export default function CateringIncidentsPage() {
     setIsLoading(true);
     try {
       const res = await gasClient.getCateringIncidents();
-      if (res?.ok && Array.isArray(res.data) && res.data.length > 0) {
+      if (res?.ok && Array.isArray(res.data)) {
         setIncidents(res.data);
-        toast.success(`Berhasil menarik ${res.data.length} data temuan dari spreadsheet!`);
-      } else {
-        toast.info('Spreadsheet kosong atau menggunakan data lokal aktif.');
+        if (res.data.length > 0) {
+          toast.success(`Berhasil menarik ${res.data.length} data temuan dari database!`);
+        }
       }
     } catch (err) {
       console.warn('Sync catering incidents failed:', err);

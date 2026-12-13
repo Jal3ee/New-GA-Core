@@ -66,7 +66,7 @@ export function MainLayout() {
           { label: 'Simulasi Transfer', path: '/mess/transfer' },
         ]
       },
-      { label: 'BHP (Barang Habis Pakai)', path: '/mess/bhp', icon: Package },
+      { label: 'BHP', path: '/mess/bhp', icon: Package },
       {
         label: 'Travel & Transport',
         icon: Truck,
