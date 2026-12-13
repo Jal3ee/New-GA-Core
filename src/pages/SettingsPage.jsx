@@ -5,72 +5,97 @@ import { systemOptionsApi } from '../lib/systemOptionsApi';
 import CustomSelect from '../components/ui/CustomSelect';
 import {
   Settings, Plus, Trash2, Edit3, Palette, X, Lock,
-  Calendar, Utensils, Truck, MapPin, Tag, Sparkles, RefreshCw, Building2
+  Calendar, Utensils, Truck, MapPin, Tag, Sparkles, RefreshCw, Building2, Shirt, Flame
 } from 'lucide-react';
 
 const PRESET_GROUPS = [
   {
     key: 'calendar_category',
     label: 'Kategori Calendar',
-    desc: 'Pilihan kategori & warna acara pada Calendar of Event',
+    desc: 'Pilihan kategori dan warna acara pada Calendar of Event',
     icon: Calendar,
     hasColor: true,
   },
   {
     key: 'catering_vendor',
-    label: 'Vendor Catering (Untuk Inspeksi)',
-    desc: 'Vendor kategori Catering — otomatis tampil di Inspeksi & Temuan Sidak Katering',
+    label: 'Vendor Catering',
+    desc: 'Daftar vendor penyedia jasa katering',
     icon: Utensils,
     hasColor: true,
     defaultMeta: { vendor_category: 'catering' },
     metaFields: [
-      { key: 'catering', label: 'Nama Katering (Brand)', placeholder: 'Contoh: Catering GAS' },
+      { key: 'catering', label: 'Nama Katering', placeholder: 'Contoh: Catering GAS' },
       { key: 'site', label: 'Site', placeholder: 'LBCT / IDMG / SPCT' },
       { key: 'kitchen_type', label: 'Tipe Dapur', placeholder: 'A1 / A2 / A3' },
-      { key: 'pic_name', label: 'Nama PIC Vendor', placeholder: 'Contoh: Pak Agus' },
+      { key: 'pic_name', label: 'PIC Vendor', placeholder: 'Nama PIC' },
     ],
   },
   {
     key: 'transport_vendor',
     label: 'Vendor Transport',
-    desc: 'Daftar vendor transport & armada bus (PT. TDK, PT. AMP, dll)',
+    desc: 'Daftar vendor transportasi dan armada bus',
     icon: Truck,
     hasColor: true,
     defaultMeta: { vendor_category: 'transport' },
     metaFields: [
+      { key: 'site', label: 'Site', placeholder: 'LBCT / IDMG / SPCT' },
       { key: 'type', label: 'Jenis Layanan', placeholder: 'Bus Operasional / Travel / Maskapai' },
     ],
   },
   {
+    key: 'laundry_vendor',
+    label: 'Vendor Laundry',
+    desc: 'Daftar vendor layanan laundry',
+    icon: Shirt,
+    hasColor: true,
+    defaultMeta: { vendor_category: 'laundry' },
+    metaFields: [
+      { key: 'site', label: 'Site', placeholder: 'LBCT / IDMG / SPCT' },
+      { key: 'pic_name', label: 'PIC Vendor', placeholder: 'Nama PIC' },
+    ],
+  },
+  {
+    key: 'gas_gallon_vendor',
+    label: 'Vendor Gas & Galon',
+    desc: 'Daftar vendor penyedia gas dan air galon',
+    icon: Flame,
+    hasColor: true,
+    defaultMeta: { vendor_category: 'gas_galon' },
+    metaFields: [
+      { key: 'site', label: 'Site', placeholder: 'LBCT / IDMG / SPCT' },
+      { key: 'pic_name', label: 'PIC Vendor', placeholder: 'Nama PIC' },
+    ],
+  },
+  {
     key: 'general_vendor',
-    label: 'Vendor Umum / Kontraktor',
-    desc: 'Vendor non-catering (tidak akan muncul di dropdown Inspeksi Katering)',
+    label: 'Vendor Umum',
+    desc: 'Daftar vendor umum dan kontraktor',
     icon: Building2,
     hasColor: true,
     defaultMeta: { vendor_category: 'general' },
     metaFields: [
       { key: 'site', label: 'Site', placeholder: 'LBCT / IDMG / SPCT' },
-      { key: 'service', label: 'Bidang Jasa', placeholder: 'Maintenance / Laundry / Sipil' },
+      { key: 'service', label: 'Bidang Jasa', placeholder: 'Maintenance / Sipil / Lainnya' },
     ],
   },
   {
     key: 'site_list',
-    label: 'Daftar Site Operasional',
-    desc: 'Lokasi site kerja (LBCT, IDMG, SPCT, dll) untuk semua dropdown Site',
+    label: 'Site',
+    desc: 'Daftar lokasi site operasional',
     icon: MapPin,
     hasColor: true,
   },
   {
     key: 'catering_incident_category',
     label: 'Kategori Temuan Katering',
-    desc: 'Pilihan jenis temuan pada modul Temuan & Sidak Katering',
+    desc: 'Daftar kategori temuan sidak katering',
     icon: Tag,
     hasColor: true,
   },
   {
     key: 'personal_category',
     label: 'Kategori Workspace & Jurnal',
-    desc: 'Pilihan kategori pada Papan Kanban & Jurnal Harian',
+    desc: 'Daftar kategori papan kanban dan jurnal harian',
     icon: Sparkles,
     hasColor: true,
   },
@@ -221,9 +246,9 @@ export default function SettingsPage() {
           <div className="w-12 h-12 rounded-2xl bg-rose-500/10 text-rose-600 flex items-center justify-center mx-auto">
             <Lock className="w-6 h-6" />
           </div>
-          <h2 className="text-lg font-bold text-[var(--foreground)]">Akses Terbatas (Khusus Role Admin)</h2>
+          <h2 className="text-lg font-bold text-[var(--foreground)]">Akses Terbatas</h2>
           <p className="text-xs text-[var(--muted-foreground)]">
-            Menu Pengaturan Pilihan & Master Vendor/Site Sistem hanya dapat diakses dan diubah oleh akun dengan role <strong>admin</strong>.
+            Halaman ini hanya dapat diakses oleh akun Admin.
           </p>
         </div>
       </div>
@@ -237,10 +262,10 @@ export default function SettingsPage() {
         <div>
           <h1 className="text-2xl font-bold font-display text-[var(--foreground)] flex items-center gap-2.5">
             <Settings className="w-6 h-6 text-[var(--primary)]" />
-            Pengaturan Pilihan & Kategori Sistem
+            Pengaturan Sistem
           </h1>
           <p className="text-xs text-[var(--muted-foreground)] mt-1">
-            Kelola daftar kategori Calendar (beserta warnanya), Vendor Catering, Vendor Transport, Site, dan daftar pilihan dropdown lainnya secara dinamis.
+            Kelola daftar kategori, vendor, site, dan pilihan dropdown sistem.
           </p>
         </div>
         <button
@@ -339,24 +364,24 @@ export default function SettingsPage() {
 
             <form onSubmit={handleSave} className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
               <div>
-                <label className="block font-bold mb-1">Nama / Label Tampilan *</label>
+                <label className="block font-bold mb-1">Nama Tampilan *</label>
                 <input
                   type="text"
                   value={form.label}
                   onChange={(e) => setForm({ ...form, label: e.target.value })}
-                  placeholder="Contoh: Inspeksi K3 / PT. Vendor Baru"
+                  placeholder="Contoh: PT. Vendor Baru"
                   className="w-full px-3.5 py-2 bg-[var(--background)] border border-[var(--border)] rounded-xl font-medium"
                   required
                 />
               </div>
 
               <div>
-                <label className="block font-bold mb-1">Kode / Value Sistem (Opsional)</label>
+                <label className="block font-bold mb-1">Kode Sistem</label>
                 <input
                   type="text"
                   value={form.value}
                   onChange={(e) => setForm({ ...form, value: e.target.value })}
-                  placeholder="Otomatis mengikuti Label jika kosong"
+                  placeholder="Otomatis dari nama tampilan jika kosong"
                   className="w-full px-3.5 py-2 bg-[var(--background)] border border-[var(--border)] rounded-xl font-mono"
                 />
               </div>
@@ -411,7 +436,7 @@ export default function SettingsPage() {
               <div className="sm:col-span-2 space-y-2">
                 <label className="block font-bold flex items-center gap-1.5">
                   <Palette className="w-3.5 h-3.5 text-[var(--primary)]" />
-                  Warna Identitas (Digunakan di Calendar & Badge)
+                  Warna Identitas
                 </label>
                 <div className="flex flex-wrap items-center gap-2">
                   <input

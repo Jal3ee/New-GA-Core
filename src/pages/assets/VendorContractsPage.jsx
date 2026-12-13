@@ -28,7 +28,7 @@ export default function VendorContractsPage() {
         setSiteOptions(sites.map((s) => s.value));
       }
       const vendors = (res.data || [])
-        .filter((o) => ['catering_vendor', 'transport_vendor', 'general_vendor'].includes(o.group_key) && o.is_active !== false)
+        .filter((o) => ['catering_vendor', 'transport_vendor', 'laundry_vendor', 'gas_gallon_vendor', 'general_vendor'].includes(o.group_key) && o.is_active !== false)
         .map((o) => ({
           value: o.label,
           label: o.label,
@@ -419,9 +419,7 @@ export default function VendorContractsPage() {
                   return (
                     <div className="grid grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-sm font-medium text-[var(--foreground)] mb-1">
-                          Site {isSiteLocked && <span className="text-[10px] font-normal text-amber-600">(Terkunci)</span>}
-                        </label>
+                        <label className="block text-sm font-medium text-[var(--foreground)] mb-1">Site</label>
                         <CustomSelect
                           value={formData.site}
                           onChange={(val) => setFormData({...formData, site: val})}

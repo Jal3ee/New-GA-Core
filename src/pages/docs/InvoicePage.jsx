@@ -112,12 +112,20 @@ export default function InvoicePage() {
     systemOptionsApi.getOptions().then((res) => {
       if (!active || !res?.ok || !Array.isArray(res.data)) return;
       const sysVendors = res.data
-        .filter((o) => ['catering_vendor', 'transport_vendor', 'general_vendor'].includes(o.group_key) && o.is_active !== false)
+        .filter((o) => ['catering_vendor', 'transport_vendor', 'laundry_vendor', 'gas_gallon_vendor', 'general_vendor'].includes(o.group_key) && o.is_active !== false)
         .map((o) => ({
           label: o.label,
           value: o.label,
           site: o.meta?.site || '',
-          category: o.group_key === 'catering_vendor' ? 'Catering' : o.group_key === 'transport_vendor' ? 'Transport' : 'Umum'
+          category: o.group_key === 'catering_vendor'
+            ? 'Catering'
+            : o.group_key === 'transport_vendor'
+            ? 'Transport'
+            : o.group_key === 'laundry_vendor'
+            ? 'Laundry'
+            : o.group_key === 'gas_gallon_vendor'
+            ? 'Gas & Galon'
+            : 'Umum'
         }));
       if (sysVendors.length > 0) {
         const seen = new Set(sysVendors.map((v) => v.label.toLowerCase()));
@@ -660,9 +668,7 @@ export default function InvoicePage() {
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-bold text-[var(--foreground)] mb-1">
-                        Site {isSiteLocked && <span className="text-[10px] font-normal text-amber-600">(Terkunci sesuai vendor)</span>}
-                      </label>
+                      <label className="block text-xs font-bold text-[var(--foreground)] mb-1">Site</label>
                       <CustomSelect 
                         value={formData.site} 
                         onChange={(val) => setFormData({...formData, site: val})}

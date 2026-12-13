@@ -59,6 +59,13 @@ const DEFAULT_SEEDS = [
   { group_key: 'personal_category', value: 'Invoice & Finance', label: 'Invoice & Finance', color: '#059669', sort_order: 4 },
   { group_key: 'personal_category', value: 'Kontrak & Vendor', label: 'Kontrak & Vendor', color: '#D97706', sort_order: 5 },
   { group_key: 'personal_category', value: 'Katering & Food Index', label: 'Katering & Food Index', color: '#DB2777', sort_order: 6 },
+
+  // Vendor Laundry
+  { group_key: 'laundry_vendor', value: 'Berkah Laundry', label: 'Berkah Laundry', color: '#0284C7', sort_order: 1, meta: { vendor_category: 'laundry', site: 'LBCT' } },
+  { group_key: 'laundry_vendor', value: 'Salsa Laundry', label: 'Salsa Laundry', color: '#0891B2', sort_order: 2, meta: { vendor_category: 'laundry', site: 'IDMG' } },
+
+  // Vendor Gas & Galon
+  { group_key: 'gas_gallon_vendor', value: 'Manggala Raya Gas & Galon', label: 'Manggala Raya Gas & Galon', color: '#EA580C', sort_order: 1, meta: { vendor_category: 'gas_galon', site: 'LBCT' } },
 ];
 
 export function registerSystemOptions(app, { query, authenticateToken, requireRole }) {

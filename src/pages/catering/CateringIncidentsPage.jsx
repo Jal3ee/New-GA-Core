@@ -749,9 +749,7 @@ export default function CateringIncidentsPage() {
                     </div>
 
                     <div>
-                      <label className="block font-medium text-[var(--muted-foreground)] mb-1">
-                        Site Operasional <span className="text-[10px] text-amber-600">(Terkunci sesuai vendor)</span>
-                      </label>
+                      <label className="block font-medium text-[var(--muted-foreground)] mb-1">Site Operasional</label>
                       <CustomSelect
                         value={formData.site}
                         onChange={() => {}}
