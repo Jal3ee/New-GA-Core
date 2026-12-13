@@ -954,181 +954,111 @@ export default function BusMonitoringAdminPage() {
       )}
 
       {/* ============================================================
-          TAB 3: APPROVAL HARIAN PER UNIT & TANGGAL, REVISI, PENOLAKAN
+          TAB 3: APPROVAL DATA OPERASIONAL DRIVER
       ============================================================ */}
-      {activeTab === 'approval' && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Form Approval Harian Per Unit dan Tanggal */}
+      {activeTab === 'approval' && (() => {
+        const queueItems = [
+          ...filteredTrips.map((t) => ({
+            uid: `trip-${t.id}`,
+            type: 'TRIP',
+            item: t,
+            date: t.operational_date,
+            unit_code: t.unit_code,
+            vendor_code: t.vendor_code,
+            driver_name: t.driver_name,
+            driver_nik: t.driver_nik,
+            status: t.approval_status || 'PENDING',
+            notes: t.approval_notes || '',
+            summary: `${t.session_name || '-'} • ${t.km_start} → ${t.km_end ?? '?'} (${t.km_total ?? 0} KM) • ${t.passenger_count ?? 0} pax`,
+          })),
+          ...filteredFuels.map((f) => ({
+            uid: `fuel-${f.id}`,
+            type: 'FUEL',
+            item: f,
+            date: f.operational_date,
+            unit_code: f.unit_code,
+            vendor_code: f.vendor_code,
+            driver_name: f.driver_name,
+            driver_nik: f.driver_nik,
+            status: f.approval_status || 'PENDING',
+            notes: f.approval_notes || '',
+            summary: `Odo ${f.odometer_km} KM • ${f.liters} L • Rp ${Number(f.amount_idr || 0).toLocaleString('id-ID')}${f.is_full_tank ? ' • Full Tank' : ''}`,
+          })),
+        ].sort((a, b) => {
+          const rank = (s) => (s === 'PENDING' ? 0 : s === 'REVISION_REQUIRED' ? 1 : 2);
+          const diff = rank(a.status) - rank(b.status);
+          if (diff !== 0) return diff;
+          return String(b.date || '').localeCompare(String(a.date || ''));
+        });
+
+        return (
           <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-6 shadow-sm space-y-4">
-            <h2 className="text-lg font-bold text-[var(--foreground)]">
-              Approval Harian per Unit & Tanggal
-            </h2>
-            <p className="text-xs text-[var(--muted-foreground)]">
-              Setujui, minta revisi, atau tolak seluruh data operasional (CI/CO, KM, Penumpang & Fuel) untuk 1 unit bus pada tanggal tertentu sekaligus.
-            </p>
-            <form onSubmit={handleDailyUnitApproval} className="space-y-3.5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
-                <label className="block text-xs font-bold mb-1">Tanggal Operasional</label>
-                <input
-                  type="date"
-                  value={dailyForm.operational_date}
-                  onChange={(e) => setDailyForm({ ...dailyForm, operational_date: e.target.value })}
-                  className="w-full px-3 py-2 text-xs bg-[var(--background)] border border-[var(--border)] rounded-lg"
-                  required
-                />
+                <h2 className="text-lg font-bold text-[var(--foreground)] font-display">
+                  Approval Data Operasional
+                </h2>
+                <p className="text-xs text-[var(--muted-foreground)]">
+                  Klik baris pengajuan driver untuk melihat detail lengkap dan melakukan Approve, Revisi, atau Reject.
+                </p>
               </div>
-              <div>
-                <label className="block text-xs font-bold mb-1">Pilih Unit Bus</label>
-                <select
-                  value={dailyForm.unit_id}
-                  onChange={(e) => setDailyForm({ ...dailyForm, unit_id: e.target.value })}
-                  className="w-full px-3 py-2 text-xs bg-[var(--background)] border border-[var(--border)] rounded-lg"
-                  required
-                >
-                  <option value="">-- Pilih Unit Bus --</option>
-                  {(store.units || []).map((u) => (
-                    <option key={u.id} value={u.id}>
-                      [PT. {u.vendor_code}] {u.unit_code} — {u.plate_number}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs font-bold mb-1">Keputusan Approval Harian</label>
-                <select
-                  value={dailyForm.status}
-                  onChange={(e) => setDailyForm({ ...dailyForm, status: e.target.value })}
-                  className="w-full px-3 py-2 text-xs bg-[var(--background)] border border-[var(--border)] rounded-lg font-bold"
-                >
-                  <option value="APPROVED">SETUJUI (APPROVED)</option>
-                  <option value="REVISION_REQUIRED">KEMBALIKAN UNTUK REVISI DRIVER</option>
-                  <option value="REJECTED">TOLAK DATA (REJECTED)</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs font-bold mb-1">
-                  Catatan Alasan Revisi / Penolakan / Verifikasi
-                </label>
-                <textarea
-                  rows={3}
-                  value={dailyForm.notes}
-                  onChange={(e) => setDailyForm({ ...dailyForm, notes: e.target.value })}
-                  placeholder="Wajib diisi jika dikembalikan untuk revisi atau ditolak..."
-                  className="w-full px-3 py-2 text-xs bg-[var(--background)] border border-[var(--border)] rounded-lg"
-                />
-              </div>
-              <button
-                type="submit"
-                className="w-full py-2.5 rounded-xl bg-[var(--primary)] hover:opacity-90 text-white text-xs font-bold shadow-sm"
-              >
-                Simpan Keputusan Harian Unit
-              </button>
-            </form>
-          </div>
-
-          {/* Daftar Antrian Approval & Rekap Daily Approvals */}
-          <div className="lg:col-span-2 space-y-6">
-            <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-6 shadow-sm">
-              <h2 className="text-lg font-bold text-[var(--foreground)] mb-4">
-                Antrian Persetujuan, Revisi, atau Penolakan Data Operasional
-              </h2>
-              <div className="space-y-3 max-h-[420px] overflow-y-auto pr-1">
-                {filteredTrips.map((t) => (
-                  <div key={`trip-${t.id}`} className="p-3.5 rounded-xl border border-[var(--border)] bg-[var(--background)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="px-2 py-0.5 rounded bg-sky-100 text-sky-700 text-[10px] font-bold">TRIP SESI</span>
-                        <span className="font-bold text-xs">{t.operational_date} • {t.unit_code} (PT. {t.vendor_code})</span>
-                        {renderStatusBadge(t.approval_status)}
-                      </div>
-                      <p className="text-xs text-[var(--muted-foreground)] mt-1">
-                        Driver: <strong>{t.driver_name}</strong> • Sesi: {t.session_name} • KM: {t.km_start} → {t.km_end ?? '?'} (<strong>{t.km_total ?? 0} KM</strong>) • Penumpang: <strong>{t.passenger_count} org</strong>
-                      </p>
-                      {t.approval_notes && (
-                        <p className="text-xs text-amber-700 bg-amber-50 px-2 py-1 rounded mt-1">
-                          Catatan Admin: {t.approval_notes}
-                        </p>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <button
-                        onClick={() => setApprovalModal({ type: 'TRIP', item: t, status: 'APPROVED', notes: t.approval_notes || '' })}
-                        className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"
-                      >
-                        Setujui / Revisi / Tolak
-                      </button>
-                    </div>
-                  </div>
-                ))}
-
-                {filteredFuels.map((f) => (
-                  <div key={`fuel-${f.id}`} className="p-3.5 rounded-xl border border-[var(--border)] bg-[var(--background)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-700 text-[10px] font-bold">FUEL BUS</span>
-                        <span className="font-bold text-xs">{f.operational_date} • {f.unit_code} (PT. {f.vendor_code})</span>
-                        {renderStatusBadge(f.approval_status)}
-                      </div>
-                      <p className="text-xs text-[var(--muted-foreground)] mt-1">
-                        Driver: <strong>{f.driver_name}</strong> • Odo: {f.odometer_km} KM • <strong>{f.liters} L</strong> (Rp {Number(f.amount_idr).toLocaleString('id-ID')}) {f.is_full_tank ? '• FULL TANK (Ada BA)' : ''}
-                      </p>
-                      {f.approval_notes && (
-                        <p className="text-xs text-amber-700 bg-amber-50 px-2 py-1 rounded mt-1">
-                          Catatan Admin: {f.approval_notes}
-                        </p>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <button
-                        onClick={() => setApprovalModal({ type: 'FUEL', item: f, status: 'APPROVED', notes: f.approval_notes || '' })}
-                        className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"
-                      >
-                        Setujui / Revisi / Tolak
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
+              <span className="text-xs font-semibold text-[var(--muted-foreground)]">
+                Total: {queueItems.length} pengajuan ({queueItems.filter((x) => x.status === 'PENDING').length} menunggu)
+              </span>
             </div>
 
-            {/* Riwayat Rekap Approval Harian per Unit & Tanggal */}
-            <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-6 shadow-sm">
-              <h3 className="text-sm font-bold text-[var(--foreground)] mb-3">
-                Log Rekap Approval Harian per Unit & Tanggal
-              </h3>
-              <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse text-xs">
-                  <thead>
-                    <tr className="border-b border-[var(--border)] text-[var(--muted-foreground)]">
-                      <th className="py-2 px-2">Tanggal</th>
-                      <th className="py-2 px-2">Unit & Vendor</th>
-                      <th className="py-2 px-2">Total Sesi / KM / Pax</th>
-                      <th className="py-2 px-2">Total Fuel</th>
-                      <th className="py-2 px-2">Status & Catatan</th>
-                      <th className="py-2 px-2">Verifikator</th>
+            <div className="overflow-x-auto border border-[var(--border)] rounded-xl">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead className="bg-[var(--muted)]/50 text-[var(--muted-foreground)] font-bold uppercase tracking-wider border-b border-[var(--border)]">
+                  <tr>
+                    <th className="py-3 px-4">Tanggal</th>
+                    <th className="py-3 px-4">Tipe</th>
+                    <th className="py-3 px-4">Unit & Vendor</th>
+                    <th className="py-3 px-4">Driver</th>
+                    <th className="py-3 px-4">Ringkasan Data</th>
+                    <th className="py-3 px-4">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border)]">
+                  {queueItems.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="py-10 text-center text-[var(--muted-foreground)]">
+                        Belum ada data pengajuan dari driver.
+                      </td>
                     </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[var(--border)]">
-                    {(store.dailyApprovals || []).map((da) => (
-                      <tr key={da.id}>
-                        <td className="py-2 px-2 font-bold">{da.operational_date}</td>
-                        <td className="py-2 px-2">{da.unit_code} (PT. {da.vendor_code})</td>
-                        <td className="py-2 px-2">{da.total_trips} sesi • {da.total_km} KM • {da.total_passengers} pax</td>
-                        <td className="py-2 px-2">{da.total_fuel_liters} L (Rp {Number(da.total_fuel_amount || 0).toLocaleString('id-ID')})</td>
-                        <td className="py-2 px-2">
-                          {renderStatusBadge(da.status)}
-                          {da.notes && <div className="text-[11px] text-[var(--muted-foreground)] mt-0.5">{da.notes}</div>}
+                  ) : (
+                    queueItems.map((row) => (
+                      <tr
+                        key={row.uid}
+                        onClick={() => setApprovalModal({ type: row.type, item: row.item, status: row.status === 'PENDING' ? 'APPROVED' : row.status, notes: row.notes })}
+                        className="hover:bg-[var(--muted)]/40 cursor-pointer transition-colors"
+                      >
+                        <td className="py-3 px-4 font-bold whitespace-nowrap">{row.date}</td>
+                        <td className="py-3 px-4 whitespace-nowrap">
+                          <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${row.type === 'TRIP' ? 'bg-sky-100 text-sky-700' : 'bg-amber-100 text-amber-700'}`}>
+                            {row.type === 'TRIP' ? 'TRIP SESI' : 'FUEL BUS'}
+                          </span>
                         </td>
-                        <td className="py-2 px-2 text-[var(--muted-foreground)]">{da.approved_by}</td>
+                        <td className="py-3 px-4 whitespace-nowrap font-semibold">
+                          {row.unit_code} <span className="text-[var(--muted-foreground)] font-normal">(PT. {row.vendor_code})</span>
+                        </td>
+                        <td className="py-3 px-4 whitespace-nowrap">{row.driver_name}</td>
+                        <td className="py-3 px-4">
+                          <div>{row.summary}</div>
+                          {row.notes && (
+                            <div className="text-[11px] text-amber-700 mt-0.5">Catatan: {row.notes}</div>
+                          )}
+                        </td>
+                        <td className="py-3 px-4 whitespace-nowrap">{renderStatusBadge(row.status)}</td>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    ))
+                  )}
+                </tbody>
+              </table>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* ============================================================
           TAB 4: PENANGANAN DATA LOKASI ATAU KM YANG MENCURIGAKAN
@@ -2193,35 +2123,120 @@ export default function BusMonitoringAdminPage() {
           MODAL KEPUTUSAN APPROVAL / REVISI / PENOLAKAN
       ============================================================ */}
       {approvalModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="font-bold text-lg text-[var(--foreground)]">
-                Keputusan Operasional ({approvalModal.type === 'TRIP' ? 'Sesi Perjalanan' : 'Pengisian Fuel'})
-              </h3>
-              <button onClick={() => setApprovalModal(null)} className="p-1 rounded hover:bg-[var(--muted)]">
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
+              <div>
+                <h3 className="font-bold text-base text-[var(--foreground)] font-display">
+                  Detail & Keputusan ({approvalModal.type === 'TRIP' ? 'Sesi Perjalanan' : 'Pengisian Fuel'})
+                </h3>
+                <p className="text-[11px] text-[var(--muted-foreground)]">
+                  {approvalModal.item.operational_date} • {approvalModal.item.unit_code} (PT. {approvalModal.item.vendor_code})
+                </p>
+              </div>
+              <button onClick={() => setApprovalModal(null)} className="p-1.5 rounded-lg hover:bg-[var(--muted)]">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="p-3 rounded-xl bg-[var(--muted)]/50 text-xs space-y-1">
-              <div>Unit: <strong>{approvalModal.item.unit_code}</strong> (PT. {approvalModal.item.vendor_code})</div>
-              <div>Driver: <strong>{approvalModal.item.driver_name}</strong> ({approvalModal.item.driver_nik})</div>
-              <div>Tanggal: <strong>{approvalModal.item.operational_date}</strong></div>
+            <div className="p-3.5 rounded-xl bg-[var(--muted)]/40 border border-[var(--border)] text-xs grid grid-cols-2 gap-2.5">
+              <div>
+                <span className="text-[var(--muted-foreground)]">Driver:</span>{' '}
+                <strong>{approvalModal.item.driver_name}</strong> ({approvalModal.item.driver_nik})
+              </div>
+              <div>
+                <span className="text-[var(--muted-foreground)]">Status Saat Ini:</span>{' '}
+                {renderStatusBadge(approvalModal.item.approval_status)}
+              </div>
+              {approvalModal.type === 'TRIP' ? (
+                <>
+                  <div><span className="text-[var(--muted-foreground)]">Sesi:</span> <strong>{approvalModal.item.session_name || '-'}</strong></div>
+                  <div><span className="text-[var(--muted-foreground)]">Penumpang:</span> <strong>{approvalModal.item.passenger_count ?? 0} org</strong></div>
+                  <div><span className="text-[var(--muted-foreground)]">KM Awal → Akhir:</span> <strong>{approvalModal.item.km_start} → {approvalModal.item.km_end ?? '?'}</strong></div>
+                  <div><span className="text-[var(--muted-foreground)]">Total Jarak:</span> <strong>{approvalModal.item.km_total ?? 0} KM</strong></div>
+                  {approvalModal.item.is_suspicious && (
+                    <div className="col-span-2 text-rose-600 font-semibold">
+                      Anomali: {approvalModal.item.suspicious_reason || 'Terdeteksi anomali lokasi/KM'}
+                    </div>
+                  )}
+                  {(approvalModal.item.photo_start_url || approvalModal.item.photo_end_url) && (
+                    <div className="col-span-2 flex flex-wrap gap-2 pt-1">
+                      {approvalModal.item.photo_start_url && (
+                        <button
+                          type="button"
+                          onClick={() => setPhotoModal({ title: 'Foto Odometer Awal', url: approvalModal.item.photo_start_url })}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:bg-[var(--muted)] font-semibold"
+                        >
+                          <Camera className="w-3.5 h-3.5 text-[var(--primary)]" /> Odometer Awal
+                        </button>
+                      )}
+                      {approvalModal.item.photo_end_url && (
+                        <button
+                          type="button"
+                          onClick={() => setPhotoModal({ title: 'Foto Odometer Akhir', url: approvalModal.item.photo_end_url })}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:bg-[var(--muted)] font-semibold"
+                        >
+                          <Camera className="w-3.5 h-3.5 text-[var(--primary)]" /> Odometer Akhir
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </>
+              ) : (
+                <>
+                  <div><span className="text-[var(--muted-foreground)]">Odometer:</span> <strong>{approvalModal.item.odometer_km} KM</strong></div>
+                  <div><span className="text-[var(--muted-foreground)]">Volume Fuel:</span> <strong>{approvalModal.item.liters} Liter</strong></div>
+                  <div><span className="text-[var(--muted-foreground)]">Nominal:</span> <strong>Rp {Number(approvalModal.item.amount_idr || 0).toLocaleString('id-ID')}</strong></div>
+                  <div><span className="text-[var(--muted-foreground)]">Full Tank:</span> <strong>{approvalModal.item.is_full_tank ? 'Ya' : 'Tidak'}</strong></div>
+                  {(approvalModal.item.receipt_photo_url || approvalModal.item.berita_acara_url) && (
+                    <div className="col-span-2 flex flex-wrap gap-2 pt-1">
+                      {approvalModal.item.receipt_photo_url && (
+                        <button
+                          type="button"
+                          onClick={() => setPhotoModal({ title: 'Foto Struk Fuel', url: approvalModal.item.receipt_photo_url })}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:bg-[var(--muted)] font-semibold"
+                        >
+                          <Camera className="w-3.5 h-3.5 text-[var(--primary)]" /> Struk Fuel
+                        </button>
+                      )}
+                      {approvalModal.item.berita_acara_url && (
+                        <button
+                          type="button"
+                          onClick={() => setPhotoModal({ title: 'Berita Acara Full Tank', url: approvalModal.item.berita_acara_url })}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:bg-[var(--muted)] font-semibold"
+                        >
+                          <FileText className="w-3.5 h-3.5 text-[var(--primary)]" /> Berita Acara
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </>
+              )}
             </div>
 
             <form onSubmit={handleItemDecision} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold mb-1">Status Keputusan</label>
-                <select
-                  value={approvalModal.status}
-                  onChange={(e) => setApprovalModal({ ...approvalModal, status: e.target.value })}
-                  className="w-full px-3 py-2.5 text-xs bg-[var(--background)] border border-[var(--border)] rounded-xl font-bold"
-                >
-                  <option value="APPROVED">SETUJUI (APPROVED)</option>
-                  <option value="REVISION_REQUIRED">MINTA REVISI DRIVER (KEMBALIKAN DATA)</option>
-                  <option value="REJECTED">TOLAK (REJECTED)</option>
-                </select>
+                <label className="block text-xs font-bold mb-1.5">Keputusan</label>
+                <div className="grid grid-cols-3 bg-[var(--muted)] p-1 rounded-full border border-[var(--border)]">
+                  {[
+                    { value: 'APPROVED', label: 'Approve' },
+                    { value: 'REVISION_REQUIRED', label: 'Revisi' },
+                    { value: 'REJECTED', label: 'Reject' },
+                  ].map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => setApprovalModal({ ...approvalModal, status: opt.value })}
+                      className={`py-1.5 rounded-full text-xs font-bold transition-all ${
+                        approvalModal.status === opt.value
+                          ? 'bg-[var(--card)] text-[var(--foreground)] shadow-sm'
+                          : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
               </div>
               <div>
                 <label className="block text-xs font-bold mb-1">
