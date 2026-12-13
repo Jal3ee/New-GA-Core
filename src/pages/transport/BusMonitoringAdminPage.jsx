@@ -12,14 +12,14 @@ import {
 } from 'lucide-react';
 
 const TABS = [
-  { id: 'dashboard', label: 'Dashboard & Real-Time', icon: Bus },
-  { id: 'history', label: 'Riwayat CI/CO, KM & Fuel', icon: Clock },
-  { id: 'approval', label: 'Approval Harian & Revisi', icon: CheckCircle2 },
-  { id: 'suspicious', label: 'Anomali Lokasi & KM', icon: ShieldAlert },
-  { id: 'master', label: 'Master Vendor, Unit & Akun', icon: Building2 },
-  { id: 'schedule', label: 'Jadwal Sesi & Geofence', icon: MapPin },
-  { id: 'reports', label: 'Laporan Operasional', icon: FileText },
-  { id: 'audit', label: 'Audit, RBAC & Retensi', icon: Shield },
+  { id: 'dashboard', label: 'Dashboard', icon: Bus },
+  { id: 'history', label: 'Riwayat', icon: Clock },
+  { id: 'approval', label: 'Approval', icon: CheckCircle2 },
+  { id: 'suspicious', label: 'Anomali', icon: ShieldAlert },
+  { id: 'master', label: 'Master Data', icon: Building2 },
+  { id: 'schedule', label: 'Sesi & Geofence', icon: MapPin },
+  { id: 'reports', label: 'Laporan', icon: FileText },
+  { id: 'audit', label: 'Audit & Retensi', icon: Shield },
 ];
 
 export default function BusMonitoringAdminPage() {
@@ -401,50 +401,49 @@ export default function BusMonitoringAdminPage() {
 
   return (
     <div className="space-y-6 pb-16">
-      {/* Header Banner */}
-      <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-6 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      {/* Header */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[var(--border)] pb-4">
         <div>
-          <div className="flex items-center gap-2.5">
-            <span className="px-2.5 py-1 rounded-md text-xs font-bold uppercase tracking-wider bg-sky-500/10 text-sky-600 border border-sky-500/20">
-              GA Core Bus & Fuel Supervision
-            </span>
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <h1 className="text-2xl font-bold text-[var(--foreground)] tracking-tight font-display">
+              Pengawasan Bus & Fuel
+            </h1>
             {userVendorLock && (
-              <span className="px-2.5 py-1 rounded-md text-xs font-bold uppercase bg-amber-500/10 text-amber-600 border border-amber-500/20 flex items-center gap-1">
-                <Lock className="w-3 h-3" /> Scope Vendor: PT. {userVendorLock}
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/10 text-amber-600 border border-amber-500/20 inline-flex items-center gap-1">
+                <Lock className="w-3 h-3" /> PT. {userVendorLock}
               </span>
             )}
           </div>
-          <h1 className="text-2xl md:text-3xl font-bold text-[var(--foreground)] font-display mt-2">
-            Pengawasan Operasional Bus & Fuel Bus
-          </h1>
           <p className="text-sm text-[var(--muted-foreground)] mt-1">
-            Manajemen terpadu armada vendor <strong>PT. TDK</strong> & <strong>PT. AMP</strong>, Geofencing Clock In/Out, Odometer, Penumpang, Fuel & Approval Harian.
+            Monitoring armada PT. TDK & PT. AMP, geofencing, odometer, penumpang, fuel, dan approval harian
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           {/* Vendor Filter */}
           {!userVendorLock && (
-            <div className="flex items-center bg-[var(--muted)] p-1 rounded-xl border border-[var(--border)]">
+            <div className="inline-flex items-center bg-[var(--muted)] p-1 rounded-full border border-[var(--border)]">
               {['ALL', 'TDK', 'AMP'].map((v) => (
                 <button
                   key={v}
+                  type="button"
                   onClick={() => setSelectedVendor(v)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all ${
                     selectedVendor === v
-                      ? 'bg-[var(--primary)] text-white shadow-sm'
+                      ? 'bg-[var(--card)] text-[var(--foreground)] shadow-sm'
                       : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
                   }`}
                 >
-                  {v === 'ALL' ? 'Semua Vendor' : `PT. ${v}`}
+                  {v === 'ALL' ? 'Semua' : `PT. ${v}`}
                 </button>
               ))}
             </div>
           )}
 
           <button
+            type="button"
             onClick={() => loadData()}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--muted)] text-xs font-semibold text-[var(--foreground)] transition-colors"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--muted)] text-xs font-semibold text-[var(--foreground)] transition-colors"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             Refresh
@@ -453,31 +452,32 @@ export default function BusMonitoringAdminPage() {
           <Link
             to="/driver-bus-pwa"
             target="_blank"
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm transition-all active:scale-95"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--primary)] hover:opacity-95 text-white text-xs font-bold shadow-sm transition-all active:scale-95"
           >
             <Smartphone className="w-4 h-4" />
-            Buka Driver Bus PWA
+            Driver Bus PWA
             <ExternalLink className="w-3.5 h-3.5" />
           </Link>
         </div>
       </div>
 
       {/* Navigation Tabs */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 custom-scrollbar">
+      <div className="inline-flex flex-wrap items-center gap-1 bg-[var(--muted)] p-1 rounded-2xl border border-[var(--border)]">
         {TABS.map((t) => {
           const Icon = t.icon;
           const active = activeTab === t.id;
           return (
             <button
               key={t.id}
+              type="button"
               onClick={() => setActiveTab(t.id)}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap border transition-all ${
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
                 active
-                  ? 'bg-[var(--primary)] text-white border-[var(--primary)] shadow-sm'
-                  : 'bg-[var(--card)] text-[var(--muted-foreground)] border-[var(--border)] hover:text-[var(--foreground)] hover:bg-[var(--muted)]'
+                  ? 'bg-[var(--card)] text-[var(--foreground)] shadow-sm'
+                  : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
               }`}
             >
-              <Icon className="w-4 h-4" />
+              <Icon className="w-3.5 h-3.5" />
               <span>{t.label}</span>
               {t.id === 'approval' && summary.pendingApprovals > 0 && (
                 <span className="px-1.5 py-0.5 text-[10px] rounded-full bg-amber-500 text-white">
