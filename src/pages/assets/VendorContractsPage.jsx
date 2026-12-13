@@ -341,27 +341,27 @@ export default function VendorContractsPage() {
         </div>
       </div>
 
-      {/* Drawer / Modal */}
+      {/* Centered Modal Card */}
       <AnimatePresence>
         {isModalOpen && (
-          <div className="fixed inset-0 z-50 flex justify-end">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
             <motion.div 
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="absolute inset-0 bg-black/40 backdrop-blur-sm" 
+              className="absolute inset-0 bg-black/45 backdrop-blur-sm" 
               onClick={closeModal} 
             />
             
             <motion.div 
-              initial={{ x: '100%' }}
-              animate={{ x: 0 }}
-              exit={{ x: '100%' }}
-              transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-              className="relative w-full max-w-lg bg-[var(--background)] h-full shadow-2xl flex flex-col"
+              initial={{ opacity: 0, scale: 0.95, y: 16 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 16 }}
+              transition={{ duration: 0.18, ease: 'easeOut' }}
+              className="relative w-full max-w-lg bg-[var(--card)] border border-[var(--border)] rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
             >
-              <div className="px-6 py-4 border-b border-[var(--border)] flex items-center justify-between bg-[var(--card)]">
-              <h2 className="text-lg font-bold text-[var(--foreground)]">
+              <div className="px-6 py-4 border-b border-[var(--border)] flex items-center justify-between bg-[var(--background)]">
+              <h2 className="text-lg font-bold text-[var(--foreground)] font-display">
                 {editingContract ? 'Edit Kontrak Vendor' : 'Tambah Kontrak Vendor'}
               </h2>
               <button onClick={closeModal} className="p-2 text-[var(--muted-foreground)] hover:bg-[var(--muted)] rounded-lg transition-colors">
@@ -504,7 +504,7 @@ export default function VendorContractsPage() {
               </form>
             </div>
             
-            <div className="p-6 border-t border-[var(--border)] bg-[var(--muted)]/30">
+            <div className="px-6 py-4 border-t border-[var(--border)] bg-[var(--background)]">
               <div className="flex justify-end space-x-3">
                 <button
                   type="button"
