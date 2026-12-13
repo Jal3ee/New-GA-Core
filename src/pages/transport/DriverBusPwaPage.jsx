@@ -697,42 +697,42 @@ export default function DriverBusPwaPage() {
   // ====================================================================
   if (!driver) {
     return (
-      <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col justify-center items-center p-5">
-        <div className="w-full max-w-sm bg-slate-900 border border-slate-800 rounded-3xl p-7 shadow-2xl space-y-6">
+      <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)] flex flex-col justify-center items-center p-5">
+        <div className="w-full max-w-sm bg-[var(--card)] border border-[var(--border)] rounded-3xl p-7 shadow-2xl space-y-6">
           <div className="text-center space-y-2">
-            <div className="w-16 h-16 rounded-2xl bg-sky-500/10 border border-sky-500/30 flex items-center justify-center mx-auto">
-              <Bus className="w-9 h-9 text-sky-400" />
+            <div className="w-16 h-16 rounded-2xl bg-[var(--primary)]/10 border border-[var(--primary)]/25 flex items-center justify-center mx-auto">
+              <Bus className="w-9 h-9 text-[var(--primary)]" />
             </div>
-            <span className="inline-block px-3 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-widest bg-sky-500/20 text-sky-300">
+            <span className="inline-block px-3 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-widest bg-[var(--primary)]/10 text-[var(--primary)]">
               Standalone Mobile PWA
             </span>
-            <h1 className="text-2xl font-bold tracking-tight text-white">Driver Bus PWA</h1>
-            <p className="text-xs text-slate-400">
+            <h1 className="text-2xl font-bold tracking-tight text-[var(--foreground)] font-display">Driver Bus PWA</h1>
+            <p className="text-xs text-[var(--muted-foreground)]">
               Sistem Operasional Bus & Fuel PT. TDK dan PT. AMP — Terintegrasi GA Core
             </p>
           </div>
 
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
-              <label className="block text-xs font-bold text-slate-300 mb-1.5">NIK Driver / Supervisor</label>
+              <label className="block text-xs font-bold text-[var(--foreground)] mb-1.5">NIK Driver / Supervisor</label>
               <input
                 type="text"
                 value={nikInput}
                 onChange={(e) => setNikInput(e.target.value)}
                 placeholder="Contoh: DRV-TDK-01 atau DRV-AMP-01"
-                className="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:border-sky-500 outline-none font-mono"
+                className="w-full px-4 py-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm text-[var(--foreground)] focus:border-[var(--primary)] outline-none font-mono"
                 required
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-300 mb-1.5">Password</label>
+              <label className="block text-xs font-bold text-[var(--foreground)] mb-1.5">Password</label>
               <input
                 type="password"
                 value={passwordInput}
                 onChange={(e) => setPasswordInput(e.target.value)}
                 placeholder="••••••••"
-                className="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:border-sky-500 outline-none"
+                className="w-full px-4 py-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm text-[var(--foreground)] focus:border-[var(--primary)] outline-none"
                 required
               />
             </div>
@@ -740,35 +740,35 @@ export default function DriverBusPwaPage() {
             <button
               type="submit"
               disabled={authLoading}
-              className="w-full py-3.5 rounded-xl bg-sky-500 hover:bg-sky-400 disabled:opacity-50 text-slate-950 font-bold text-sm shadow-lg shadow-sky-500/20 transition-all active:scale-98"
+              className="w-full py-3.5 rounded-xl bg-[var(--primary)] hover:opacity-95 disabled:opacity-50 text-white font-bold text-sm shadow-lg shadow-sm transition-all active:scale-98"
             >
               {authLoading ? 'Memverifikasi...' : 'Masuk Aplikasi Driver PWA'}
             </button>
           </form>
 
           {/* Quick Demo Credentials Helper */}
-          <div className="p-3.5 rounded-2xl bg-slate-950/80 border border-slate-800/80 text-[11px] text-slate-400 space-y-1.5">
-            <div className="font-bold text-slate-300">Akun Demo Driver Vendor:</div>
+          <div className="p-3.5 rounded-2xl bg-[var(--muted)]/50 border border-[var(--border)] text-[11px] text-[var(--muted-foreground)] space-y-1.5">
+            <div className="font-bold text-[var(--foreground)]">Akun Demo Driver Vendor:</div>
             <div className="flex justify-between">
-              <span>• Driver PT. TDK: <code className="text-sky-400">DRV-TDK-01</code></span>
-              <span>Pass: <code className="text-sky-400">Bus12345</code></span>
+              <span>• Driver PT. TDK: <code className="text-[var(--primary)]">DRV-TDK-01</code></span>
+              <span>Pass: <code className="text-[var(--primary)]">Bus12345</code></span>
             </div>
             <div className="flex justify-between">
-              <span>• Driver PT. AMP: <code className="text-teal-400">DRV-AMP-01</code></span>
-              <span>Pass: <code className="text-teal-400">Bus12345</code></span>
+              <span>• Driver PT. AMP: <code className="text-[var(--primary)]">DRV-AMP-01</code></span>
+              <span>Pass: <code className="text-[var(--primary)]">Bus12345</code></span>
             </div>
             <div className="flex gap-2 pt-1">
               <button
                 type="button"
                 onClick={() => { setNikInput('DRV-TDK-01'); setPasswordInput('Bus12345'); }}
-                className="flex-1 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 font-bold"
+                className="flex-1 py-1.5 rounded-lg bg-[var(--muted)] hover:bg-[var(--border)] text-[var(--primary)] font-bold"
               >
                 Isi Driver TDK
               </button>
               <button
                 type="button"
                 onClick={() => { setNikInput('DRV-AMP-01'); setPasswordInput('Bus12345'); }}
-                className="flex-1 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-teal-300 font-bold"
+                className="flex-1 py-1.5 rounded-lg bg-[var(--muted)] hover:bg-[var(--border)] text-[var(--primary)] font-bold"
               >
                 Isi Driver AMP
               </button>
@@ -783,40 +783,40 @@ export default function DriverBusPwaPage() {
   // AUTHENTICATED MOBILE PWA SHELL
   // ====================================================================
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col max-w-md mx-auto border-x border-slate-800/80 shadow-2xl pb-24">
+    <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)] flex flex-col max-w-md mx-auto border-x border-[var(--border)] shadow-2xl pb-24">
       {/* Top Status App Bar */}
-      <header className="sticky top-0 z-30 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 px-4 py-3 flex items-center justify-between">
+      <header className="sticky top-0 z-30 bg-[var(--card)]/95 backdrop-blur-md border-b border-[var(--border)] px-4 py-3 flex items-center justify-between">
         <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-sky-500/20 border border-sky-500/40 flex items-center justify-center text-sky-400 font-bold">
+          <div className="w-9 h-9 rounded-xl bg-[var(--primary)]/10 border border-[var(--primary)]/30 flex items-center justify-center text-[var(--primary)] font-bold">
             <Bus className="w-5 h-5" />
           </div>
           <div>
             <div className="flex items-center gap-1.5">
-              <span className="font-bold text-sm text-white truncate max-w-[140px]">{driver.name}</span>
-              <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${driver.vendor_code === 'TDK' ? 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30' : 'bg-teal-500/20 text-teal-300 border border-teal-500/30'}`}>
+              <span className="font-bold text-sm text-[var(--foreground)] truncate max-w-[140px]">{driver.name}</span>
+              <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${driver.vendor_code === 'TDK' ? 'bg-indigo-500/20 text-indigo-700 border border-indigo-500/30' : 'bg-teal-500/20 text-[var(--primary)] border border-teal-500/30'}`}>
                 PT. {driver.vendor_code}
               </span>
             </div>
-            <p className="text-[11px] text-slate-400 font-mono">NIK: {driver.nik}</p>
+            <p className="text-[11px] text-[var(--muted-foreground)] font-mono">NIK: {driver.nik}</p>
           </div>
         </div>
 
         <div className="flex items-center gap-2">
           {isOnline ? (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-700 border border-emerald-500/30">
               <Wifi className="w-3 h-3" /> Online
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-700 border border-amber-500/40">
               <WifiOff className="w-3 h-3" /> Offline Draft
             </span>
           )}
           <button
             onClick={() => { fetchDriverBootstrap(); refreshGps(); syncOfflineDrafts(); }}
-            className="p-2 rounded-xl bg-slate-800 text-slate-300 hover:text-white"
+            className="p-2 rounded-xl bg-[var(--muted)] text-[var(--foreground)] hover:bg-[var(--border)]"
             title="Sinkronisasi & Refresh GPS"
           >
-            <RefreshCw className={`w-4 h-4 ${syncing || gps.loading ? 'animate-spin text-sky-400' : ''}`} />
+            <RefreshCw className={`w-4 h-4 ${syncing || gps.loading ? 'animate-spin text-[var(--primary)]' : ''}`} />
           </button>
         </div>
       </header>
@@ -826,12 +826,12 @@ export default function DriverBusPwaPage() {
         <div className="mx-4 mt-3 p-3 rounded-2xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-between">
           <div className="text-xs text-amber-200">
             <strong>{offlineQueue.length} Draft Tersimpan Offline</strong>
-            <div className="text-[11px] text-amber-300/80">Menunggu koneksi untuk sinkron otomatis</div>
+            <div className="text-[11px] text-amber-700/80">Menunggu koneksi untuk sinkron otomatis</div>
           </div>
           <button
             onClick={syncOfflineDrafts}
             disabled={!isOnline || syncing}
-            className="px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-bold disabled:opacity-40"
+            className="px-3 py-1.5 rounded-xl bg-amber-500 text-white text-xs font-bold disabled:opacity-40"
           >
             {syncing ? 'Sinkron...' : 'Sinkronkan'}
           </button>
@@ -840,12 +840,12 @@ export default function DriverBusPwaPage() {
 
       {/* Active Unit Selector (Same Vendor Only) & GPS Bar */}
       <div className="px-4 pt-3 space-y-2.5">
-        <div className="p-3.5 rounded-2xl bg-slate-900 border border-slate-800 space-y-2.5">
+        <div className="p-3.5 rounded-2xl bg-[var(--card)] border border-[var(--border)] space-y-2.5">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--muted-foreground)]">
               Unit Bus Aktif (Vendor PT. {driver.vendor_code})
             </span>
-            <span className="text-[11px] text-sky-400 font-mono">
+            <span className="text-[11px] text-[var(--primary)] font-mono">
               Odo: {currentUnit ? `${Number(currentUnit.last_odometer_km || 0).toLocaleString('id-ID')} KM` : '-'}
             </span>
           </div>
@@ -853,7 +853,7 @@ export default function DriverBusPwaPage() {
             value={selectedUnitId}
             onChange={(e) => setSelectedUnitId(e.target.value)}
             disabled={Boolean(activeOpenTrip)}
-            className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs font-bold text-white outline-none focus:border-sky-500"
+            className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-bold text-[var(--foreground)] outline-none focus:border-[var(--primary)]"
           >
             {allowedUnits.map((u) => (
               <option key={u.id} value={u.id}>
@@ -863,38 +863,38 @@ export default function DriverBusPwaPage() {
           </select>
 
           {/* GPS & Geofencing Status Bar */}
-          <div className="p-2.5 rounded-xl bg-slate-950 border border-slate-800/80 flex items-center justify-between text-[11px]">
+          <div className="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] flex items-center justify-between text-[11px]">
             <div className="flex items-center gap-2">
-              <Navigation className={`w-4 h-4 ${gps.lat ? 'text-emerald-400' : 'text-rose-400'}`} />
+              <Navigation className={`w-4 h-4 ${gps.lat ? 'text-emerald-700' : 'text-rose-600'}`} />
               <div>
                 {gps.lat ? (
                   <>
-                    <div className="font-mono text-slate-200">
+                    <div className="font-mono text-[var(--foreground)]">
                       {gps.lat}, {gps.lng} (±{gps.accuracy}m)
                     </div>
-                    <div className="text-slate-400">
+                    <div className="text-[var(--muted-foreground)]">
                       {activeOpenTrip
                         ? `Jarak ke ${geofenceCheck.coLocationName}: ${geofenceCheck.coDistance ?? '?'}m (Radius ${geofenceCheck.coRadius}m)`
                         : `Jarak ke ${geofenceCheck.ciLocationName}: ${geofenceCheck.ciDistance ?? '?'}m (Radius ${geofenceCheck.ciRadius}m)`}
                     </div>
                   </>
                 ) : (
-                  <span className="text-amber-400">{gps.error || 'Mencari titik koordinat GPS...'}</span>
+                  <span className="text-amber-700">{gps.error || 'Mencari titik koordinat GPS...'}</span>
                 )}
               </div>
             </div>
             <button
               type="button"
               onClick={refreshGps}
-              className="px-2.5 py-1 rounded-lg bg-slate-800 text-sky-400 font-bold"
+              className="px-2.5 py-1 rounded-lg bg-[var(--muted)] text-[var(--primary)] font-bold"
             >
               Cek GPS
             </button>
           </div>
 
           {gps.suspiciousFlags?.length > 0 && (
-            <div className="p-2 rounded-xl bg-rose-500/15 border border-rose-500/30 text-[11px] text-rose-300 flex items-center gap-1.5">
-              <AlertTriangle className="w-4 h-4 shrink-0 text-rose-400" />
+            <div className="p-2 rounded-xl bg-rose-500/15 border border-rose-500/30 text-[11px] text-rose-600 flex items-center gap-1.5">
+              <AlertTriangle className="w-4 h-4 shrink-0 text-rose-600" />
               <span>Deteksi Lokasi Mencurigakan: {gps.suspiciousFlags.join(', ')} (Ditinjau GA Core)</span>
             </div>
           )}
@@ -910,38 +910,38 @@ export default function DriverBusPwaPage() {
           <div className="space-y-4">
             {!activeOpenTrip ? (
               /* FORM CLOCK IN PER SESI */
-              <form onSubmit={handleClockIn} className="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">
+              <form onSubmit={handleClockIn} className="p-4 rounded-2xl bg-[var(--card)] border border-[var(--border)] space-y-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-300">
+                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[var(--primary)]/10 text-[var(--primary)]">
                       MULAI SESI PERJALANAN
                     </span>
-                    <h2 className="text-base font-bold text-white mt-1">Clock In Sesi Kerja</h2>
+                    <h2 className="text-base font-bold text-[var(--foreground)] mt-1">Clock In Sesi Kerja</h2>
                   </div>
-                  <div className={`px-2.5 py-1 rounded-xl text-[11px] font-bold ${geofenceCheck.ciValid ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' : 'bg-rose-500/15 text-rose-400 border border-rose-500/30'}`}>
+                  <div className={`px-2.5 py-1 rounded-xl text-[11px] font-bold ${geofenceCheck.ciValid ? 'bg-emerald-500/15 text-emerald-700 border border-emerald-500/30' : 'bg-rose-500/15 text-rose-600 border border-rose-500/30'}`}>
                     {geofenceCheck.ciValid ? '✓ Dalam Radius Geofence' : '⚠ Di Luar Geofence'}
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">Tanggal Operasional</label>
+                  <label className="block text-xs font-bold text-[var(--foreground)] mb-1">Tanggal Operasional</label>
                   <input
                     type="date"
                     value={tripForm.operational_date}
                     onChange={(e) => setTripForm({ ...tripForm, operational_date: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--foreground)]"
                     required
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">
+                  <label className="block text-xs font-bold text-[var(--foreground)] mb-1">
                     Pilih Sesi Kerja Tersedia (Pagi / Sore / Custom / Lintas Malam)
                   </label>
                   <select
                     value={selectedSessionId}
                     onChange={(e) => setSelectedSessionId(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs font-bold text-white"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-bold text-[var(--foreground)]"
                   >
                     {availableSessions.map((s) => (
                       <option key={s.id} value={s.id}>
@@ -952,7 +952,7 @@ export default function DriverBusPwaPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">
+                  <label className="block text-xs font-bold text-[var(--foreground)] mb-1">
                     Input KM Awal Odometer
                   </label>
                   <input
@@ -961,26 +961,26 @@ export default function DriverBusPwaPage() {
                     placeholder={`Odo terakhir unit: ${currentUnit?.last_odometer_km || 0} KM`}
                     value={tripForm.km_start}
                     onChange={(e) => setTripForm({ ...tripForm, km_start: e.target.value })}
-                    className="w-full px-3.5 py-3 rounded-xl bg-slate-950 border border-slate-800 text-sm font-mono font-bold text-white"
+                    className="w-full px-3.5 py-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm font-mono font-bold text-[var(--foreground)]"
                     required
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                  <label className="block text-xs font-bold text-[var(--foreground)] mb-1.5">
                     Ambil Foto Odometer Awal dari Kamera
                   </label>
-                  <label className="flex flex-col items-center justify-center p-4 rounded-2xl border-2 border-dashed border-slate-700 bg-slate-950 hover:border-sky-500 cursor-pointer transition-colors">
+                  <label className="flex flex-col items-center justify-center p-4 rounded-2xl border-2 border-dashed border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] cursor-pointer transition-colors">
                     {tripForm.photo_odo_start ? (
                       <div className="space-y-2 text-center">
                         <img src={tripForm.photo_odo_start} alt="Odometer Awal" className="max-h-40 rounded-xl mx-auto object-cover" />
-                        <span className="text-xs text-emerald-400 font-bold block">✓ Foto Odometer Awal Tersimpan (Ketuk untuk ganti)</span>
+                        <span className="text-xs text-emerald-700 font-bold block">✓ Foto Odometer Awal Tersimpan (Ketuk untuk ganti)</span>
                       </div>
                     ) : (
                       <div className="text-center space-y-1 py-2">
-                        <Camera className="w-8 h-8 text-sky-400 mx-auto" />
-                        <span className="text-xs font-bold text-slate-200 block">Buka Kamera & Foto Odometer Awal</span>
-                        <span className="text-[10px] text-slate-500 block">Otomatis tersimpan di draft jika sinyal putus</span>
+                        <Camera className="w-8 h-8 text-[var(--primary)] mx-auto" />
+                        <span className="text-xs font-bold text-[var(--foreground)] block">Buka Kamera & Foto Odometer Awal</span>
+                        <span className="text-[10px] text-[var(--muted-foreground)] block">Otomatis tersimpan di draft jika sinyal putus</span>
                       </div>
                     )}
                     <input
@@ -994,46 +994,46 @@ export default function DriverBusPwaPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">Catatan Driver (Opsional)</label>
+                  <label className="block text-xs font-bold text-[var(--foreground)] mb-1">Catatan Driver (Opsional)</label>
                   <input
                     type="text"
                     placeholder="Kondisi bus / keterangan rute..."
                     value={tripForm.driver_notes}
                     onChange={(e) => setTripForm({ ...tripForm, driver_notes: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--foreground)]"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full py-3.5 rounded-2xl bg-sky-500 hover:bg-sky-400 disabled:opacity-50 text-slate-950 font-bold text-sm shadow-lg shadow-sky-500/20"
+                  className="w-full py-3.5 rounded-2xl bg-[var(--primary)] hover:opacity-95 disabled:opacity-50 text-white font-bold text-sm shadow-lg shadow-sm"
                 >
                   {submitting ? 'Memproses Clock In...' : 'Clock In Sesi Sekarang'}
                 </button>
               </form>
             ) : (
               /* FORM CLOCK OUT PER SESI */
-              <form onSubmit={handleClockOut} className="p-4 rounded-2xl bg-slate-900 border border-emerald-500/40 space-y-4">
+              <form onSubmit={handleClockOut} className="p-4 rounded-2xl bg-[var(--card)] border border-emerald-500/40 space-y-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300">
+                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-700">
                       SESI SEDANG BERJALAN (CLOCKED IN)
                     </span>
-                    <h2 className="text-base font-bold text-white mt-1">
+                    <h2 className="text-base font-bold text-[var(--foreground)] mt-1">
                       Clock Out — {activeOpenTrip.session_name}
                     </h2>
-                    <p className="text-xs text-slate-400">
+                    <p className="text-xs text-[var(--muted-foreground)]">
                       Unit: {activeOpenTrip.unit_code} • KM Awal: <strong>{activeOpenTrip.km_start} KM</strong>
                     </p>
                   </div>
-                  <div className={`px-2.5 py-1 rounded-xl text-[11px] font-bold ${geofenceCheck.coValid ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' : 'bg-rose-500/15 text-rose-400 border border-rose-500/30'}`}>
+                  <div className={`px-2.5 py-1 rounded-xl text-[11px] font-bold ${geofenceCheck.coValid ? 'bg-emerald-500/15 text-emerald-700 border border-emerald-500/30' : 'bg-rose-500/15 text-rose-600 border border-rose-500/30'}`}>
                     {geofenceCheck.coValid ? '✓ Geofence CO OK' : '⚠ Luar Radius CO'}
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">
+                  <label className="block text-xs font-bold text-[var(--foreground)] mb-1">
                     Input KM Akhir Odometer (Minimal {activeOpenTrip.km_start} KM)
                   </label>
                   <input
@@ -1042,13 +1042,13 @@ export default function DriverBusPwaPage() {
                     placeholder={`Masukkan KM Akhir (> ${activeOpenTrip.km_start})`}
                     value={tripForm.km_end}
                     onChange={(e) => setTripForm({ ...tripForm, km_end: e.target.value })}
-                    className="w-full px-3.5 py-3 rounded-xl bg-slate-950 border border-slate-800 text-sm font-mono font-bold text-white"
+                    className="w-full px-3.5 py-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm font-mono font-bold text-[var(--foreground)]"
                     required
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">
+                  <label className="block text-xs font-bold text-[var(--foreground)] mb-1">
                     Input Jumlah Penumpang ({activeOpenTrip.session_type})
                   </label>
                   <input
@@ -1058,25 +1058,25 @@ export default function DriverBusPwaPage() {
                     placeholder="Jumlah karyawan/penumpang yang diangkut"
                     value={tripForm.passenger_count}
                     onChange={(e) => setTripForm({ ...tripForm, passenger_count: e.target.value })}
-                    className="w-full px-3.5 py-3 rounded-xl bg-slate-950 border border-slate-800 text-sm font-bold text-white"
+                    className="w-full px-3.5 py-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm font-bold text-[var(--foreground)]"
                     required
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                  <label className="block text-xs font-bold text-[var(--foreground)] mb-1.5">
                     Ambil Foto Odometer Akhir dari Kamera
                   </label>
-                  <label className="flex flex-col items-center justify-center p-4 rounded-2xl border-2 border-dashed border-slate-700 bg-slate-950 hover:border-emerald-500 cursor-pointer">
+                  <label className="flex flex-col items-center justify-center p-4 rounded-2xl border-2 border-dashed border-[var(--border)] bg-[var(--background)] hover:border-emerald-500 cursor-pointer">
                     {tripForm.photo_odo_end ? (
                       <div className="space-y-2 text-center">
                         <img src={tripForm.photo_odo_end} alt="Odometer Akhir" className="max-h-40 rounded-xl mx-auto object-cover" />
-                        <span className="text-xs text-emerald-400 font-bold block">✓ Foto Odometer Akhir Siap</span>
+                        <span className="text-xs text-emerald-700 font-bold block">✓ Foto Odometer Akhir Siap</span>
                       </div>
                     ) : (
                       <div className="text-center space-y-1 py-2">
-                        <Camera className="w-8 h-8 text-emerald-400 mx-auto" />
-                        <span className="text-xs font-bold text-slate-200 block">Buka Kamera & Foto Odometer Akhir</span>
+                        <Camera className="w-8 h-8 text-emerald-700 mx-auto" />
+                        <span className="text-xs font-bold text-[var(--foreground)] block">Buka Kamera & Foto Odometer Akhir</span>
                       </div>
                     )}
                     <input
@@ -1092,7 +1092,7 @@ export default function DriverBusPwaPage() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-bold text-sm shadow-lg shadow-emerald-500/20"
+                  className="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold text-sm shadow-lg shadow-emerald-500/20"
                 >
                   {submitting ? 'Memproses Clock Out...' : 'Selesaikan Sesi & Clock Out'}
                 </button>
@@ -1105,37 +1105,37 @@ export default function DriverBusPwaPage() {
             TAB 2: PENCATATAN PENGISIAN FUEL, STRUK & BERITA ACARA FULL TANK
         ============================================================ */}
         {activeTab === 'fuel' && (
-          <form onSubmit={handleFuelSubmit} className="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">
+          <form onSubmit={handleFuelSubmit} className="p-4 rounded-2xl bg-[var(--card)] border border-[var(--border)] space-y-4">
             <div>
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300">
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-700">
                 PENCATATAN BBM / SOLAR BUS
               </span>
-              <h2 className="text-base font-bold text-white mt-1">Input Pengisian Fuel Bus</h2>
-              <p className="text-xs text-slate-400">
+              <h2 className="text-base font-bold text-[var(--foreground)] mt-1">Input Pengisian Fuel Bus</h2>
+              <p className="text-xs text-[var(--muted-foreground)]">
                 Unit Aktif: <strong>{currentUnit?.unit_code}</strong> ({currentUnit?.plate_number})
               </p>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1">Tanggal Isi</label>
+                <label className="block text-xs font-bold text-[var(--foreground)] mb-1">Tanggal Isi</label>
                 <input
                   type="date"
                   value={fuelForm.operational_date}
                   onChange={(e) => setFuelForm({ ...fuelForm, operational_date: e.target.value })}
-                  className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
+                  className="w-full px-3 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--foreground)]"
                   required
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1">KM Saat Pengisian</label>
+                <label className="block text-xs font-bold text-[var(--foreground)] mb-1">KM Saat Pengisian</label>
                 <input
                   type="number"
                   step="0.1"
                   placeholder="KM Odometer"
                   value={fuelForm.odometer_km}
                   onChange={(e) => setFuelForm({ ...fuelForm, odometer_km: e.target.value })}
-                  className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs font-mono font-bold text-white"
+                  className="w-full px-3 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-mono font-bold text-[var(--foreground)]"
                   required
                 />
               </div>
@@ -1143,25 +1143,25 @@ export default function DriverBusPwaPage() {
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1">Jumlah Liter Solar</label>
+                <label className="block text-xs font-bold text-[var(--foreground)] mb-1">Jumlah Liter Solar</label>
                 <input
                   type="number"
                   step="0.01"
                   placeholder="Contoh: 120.5"
                   value={fuelForm.liters}
                   onChange={(e) => setFuelForm({ ...fuelForm, liters: e.target.value })}
-                  className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs font-bold text-amber-300"
+                  className="w-full px-3 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-bold text-amber-700"
                   required
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1">Nominal Fuel (Rp)</label>
+                <label className="block text-xs font-bold text-[var(--foreground)] mb-1">Nominal Fuel (Rp)</label>
                 <input
                   type="number"
                   placeholder="Contoh: 1850000"
                   value={fuelForm.amount_idr}
                   onChange={(e) => setFuelForm({ ...fuelForm, amount_idr: e.target.value })}
-                  className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs font-mono font-bold text-white"
+                  className="w-full px-3 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-mono font-bold text-[var(--foreground)]"
                   required
                 />
               </div>
@@ -1169,19 +1169,19 @@ export default function DriverBusPwaPage() {
 
             {/* Foto Struk Fuel dari Kamera */}
             <div>
-              <label className="block text-xs font-bold text-slate-300 mb-1.5">
+              <label className="block text-xs font-bold text-[var(--foreground)] mb-1.5">
                 Mengambil Foto Struk Fuel dari Kamera
               </label>
-              <label className="flex flex-col items-center justify-center p-4 rounded-2xl border-2 border-dashed border-slate-700 bg-slate-950 hover:border-amber-500 cursor-pointer">
+              <label className="flex flex-col items-center justify-center p-4 rounded-2xl border-2 border-dashed border-[var(--border)] bg-[var(--background)] hover:border-amber-500 cursor-pointer">
                 {fuelForm.receipt_photo ? (
                   <div className="space-y-2 text-center">
                     <img src={fuelForm.receipt_photo} alt="Struk Fuel" className="max-h-36 rounded-xl mx-auto" />
-                    <span className="text-xs text-emerald-400 font-bold block">✓ Foto Struk Fuel Tersimpan</span>
+                    <span className="text-xs text-emerald-700 font-bold block">✓ Foto Struk Fuel Tersimpan</span>
                   </div>
                 ) : (
                   <div className="text-center space-y-1 py-2">
-                    <Camera className="w-7 h-7 text-amber-400 mx-auto" />
-                    <span className="text-xs font-bold text-slate-200 block">Foto Struk / Bukti Dispenser Fuel</span>
+                    <Camera className="w-7 h-7 text-amber-700 mx-auto" />
+                    <span className="text-xs font-bold text-[var(--foreground)] block">Foto Struk / Bukti Dispenser Fuel</span>
                   </div>
                 )}
                 <input
@@ -1195,7 +1195,7 @@ export default function DriverBusPwaPage() {
             </div>
 
             {/* Centang Status Pengisian Full Tank & Upload Berita Acara */}
-            <div className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 space-y-3">
+            <div className="p-3.5 rounded-2xl bg-[var(--background)] border border-[var(--border)] space-y-3">
               <label className="flex items-center gap-2.5 cursor-pointer">
                 <input
                   type="checkbox"
@@ -1203,24 +1203,24 @@ export default function DriverBusPwaPage() {
                   onChange={(e) => setFuelForm({ ...fuelForm, is_full_tank: e.target.checked })}
                   className="w-4 h-4 rounded accent-amber-500"
                 />
-                <span className="text-xs font-bold text-white">
+                <span className="text-xs font-bold text-[var(--foreground)]">
                   Centang Status Pengisian FULL TANK
                 </span>
               </label>
 
               {fuelForm.is_full_tank && (
-                <div className="pt-2 border-t border-slate-800 space-y-2">
-                  <label className="block text-xs font-bold text-amber-300">
+                <div className="pt-2 border-t border-[var(--border)] space-y-2">
+                  <label className="block text-xs font-bold text-amber-700">
                     Upload Berita Acara Full Tank (Wajib saat Full Tank)
                   </label>
                   <label className="flex flex-col items-center justify-center p-3.5 rounded-xl border border-dashed border-amber-500/50 bg-amber-500/5 cursor-pointer">
                     {fuelForm.berita_acara_file ? (
-                      <span className="text-xs text-emerald-400 font-bold">
+                      <span className="text-xs text-emerald-700 font-bold">
                         ✓ Dokumen / Foto Berita Acara Full Tank Siap Dikirim
                       </span>
                     ) : (
                       <div className="text-center space-y-1">
-                        <Upload className="w-6 h-6 text-amber-400 mx-auto" />
+                        <Upload className="w-6 h-6 text-amber-700 mx-auto" />
                         <span className="text-xs font-semibold text-amber-200 block">
                           Foto / Upload Lembar Berita Acara Full Tank
                         </span>
@@ -1241,7 +1241,7 @@ export default function DriverBusPwaPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 font-bold text-sm shadow-lg shadow-amber-500/20"
+              className="w-full py-3.5 rounded-2xl bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white font-bold text-sm shadow-lg shadow-amber-500/20"
             >
               {submitting ? 'Menyimpan Data Fuel...' : 'Kirim Pencatatan Fuel Bus'}
             </button>
@@ -1253,29 +1253,29 @@ export default function DriverBusPwaPage() {
         ============================================================ */}
         {activeTab === 'revision' && (
           <div className="space-y-3">
-            <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800">
-              <h2 className="text-base font-bold text-white">Status Approval & Catatan Revisi Admin</h2>
-              <p className="text-xs text-slate-400 mt-0.5">
+            <div className="p-4 rounded-2xl bg-[var(--card)] border border-[var(--border)]">
+              <h2 className="text-base font-bold text-[var(--foreground)]">Status Approval & Catatan Revisi Admin</h2>
+              <p className="text-xs text-[var(--muted-foreground)] mt-0.5">
                 Periksa catatan revisi atau penolakan dari Admin GA Core dan perbaiki data langsung dari sini.
               </p>
             </div>
 
             {myRevisionItems.length === 0 ? (
-              <div className="p-8 rounded-2xl bg-slate-900 border border-slate-800 text-center space-y-2">
-                <CheckCircle2 className="w-10 h-10 text-emerald-400 mx-auto" />
-                <div className="text-sm font-bold text-white">Tidak Ada Data yang Dikembalikan</div>
-                <p className="text-xs text-slate-400">Seluruh laporan perjalanan dan fuel Anda aman atau sudah disetujui.</p>
+              <div className="p-8 rounded-2xl bg-[var(--card)] border border-[var(--border)] text-center space-y-2">
+                <CheckCircle2 className="w-10 h-10 text-emerald-700 mx-auto" />
+                <div className="text-sm font-bold text-[var(--foreground)]">Tidak Ada Data yang Dikembalikan</div>
+                <p className="text-xs text-[var(--muted-foreground)]">Seluruh laporan perjalanan dan fuel Anda aman atau sudah disetujui.</p>
               </div>
             ) : (
               myRevisionItems.map((item) => (
-                <div key={`${item.itemType}-${item.id}`} className="p-4 rounded-2xl bg-slate-900 border border-amber-500/40 space-y-2.5">
+                <div key={`${item.itemType}-${item.id}`} className="p-4 rounded-2xl bg-[var(--card)] border border-amber-500/40 space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300">
+                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-700">
                       {item.itemType === 'TRIP' ? 'REVISI SESI PERJALANAN' : 'REVISI PENGISIAN FUEL'}
                     </span>
-                    <span className="text-xs font-bold text-rose-400">{item.approval_status}</span>
+                    <span className="text-xs font-bold text-rose-600">{item.approval_status}</span>
                   </div>
-                  <div className="text-xs font-bold text-white">
+                  <div className="text-xs font-bold text-[var(--foreground)]">
                     {item.operational_date} • {item.unit_code}
                   </div>
                   <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200">
@@ -1284,7 +1284,7 @@ export default function DriverBusPwaPage() {
                   </div>
                   <button
                     onClick={() => setReviseModal({ ...item })}
-                    className="w-full py-2.5 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs"
+                    className="w-full py-2.5 rounded-xl bg-amber-500 text-white font-bold text-xs"
                   >
                     Perbaiki & Kirim Ulang Data
                   </button>
@@ -1299,52 +1299,52 @@ export default function DriverBusPwaPage() {
         ============================================================ */}
         {activeTab === 'history' && (
           <div className="space-y-4">
-            <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-3">
-              <h2 className="text-sm font-bold text-white">Riwayat Sesi CI/CO, KM & Penumpang Pribadi</h2>
+            <div className="p-4 rounded-2xl bg-[var(--card)] border border-[var(--border)] space-y-3">
+              <h2 className="text-sm font-bold text-[var(--foreground)]">Riwayat Sesi CI/CO, KM & Penumpang Pribadi</h2>
               {myTrips.length === 0 ? (
-                <p className="text-xs text-slate-400">Belum ada riwayat perjalanan.</p>
+                <p className="text-xs text-[var(--muted-foreground)]">Belum ada riwayat perjalanan.</p>
               ) : (
                 myTrips.map((t) => (
-                  <div key={t.id} className="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-1 text-xs">
+                  <div key={t.id} className="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1 text-xs">
                     <div className="flex items-center justify-between">
-                      <span className="font-bold text-white">{t.operational_date} • {t.unit_code}</span>
+                      <span className="font-bold text-[var(--foreground)]">{t.operational_date} • {t.unit_code}</span>
                       <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                        t.approval_status === 'APPROVED' ? 'bg-emerald-500/20 text-emerald-300' :
-                        t.approval_status === 'REVISION_REQUIRED' ? 'bg-amber-500/20 text-amber-300' :
-                        t.approval_status === 'REJECTED' ? 'bg-rose-500/20 text-rose-300' : 'bg-sky-500/20 text-sky-300'
+                        t.approval_status === 'APPROVED' ? 'bg-emerald-500/20 text-emerald-700' :
+                        t.approval_status === 'REVISION_REQUIRED' ? 'bg-amber-500/20 text-amber-700' :
+                        t.approval_status === 'REJECTED' ? 'bg-rose-500/20 text-rose-600' : 'bg-[var(--primary)]/10 text-[var(--primary)]'
                       }`}>
                         {t.approval_status}
                       </span>
                     </div>
-                    <div className="text-slate-400">{t.session_type} — {t.session_name}</div>
-                    <div className="font-mono text-slate-200">
+                    <div className="text-[var(--muted-foreground)]">{t.session_type} — {t.session_name}</div>
+                    <div className="font-mono text-[var(--foreground)]">
                       KM: {t.km_start} → {t.km_end ?? 'Aktif'} ({t.km_total ?? 0} KM) • Penumpang: <strong>{t.passenger_count || 0} org</strong>
                     </div>
                     {t.approval_notes && (
-                      <div className="text-[11px] text-amber-300 pt-1">Catatan Admin: {t.approval_notes}</div>
+                      <div className="text-[11px] text-amber-700 pt-1">Catatan Admin: {t.approval_notes}</div>
                     )}
                   </div>
                 ))
               )}
             </div>
 
-            <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-3">
-              <h2 className="text-sm font-bold text-white">Riwayat Pengisian Fuel Pribadi</h2>
+            <div className="p-4 rounded-2xl bg-[var(--card)] border border-[var(--border)] space-y-3">
+              <h2 className="text-sm font-bold text-[var(--foreground)]">Riwayat Pengisian Fuel Pribadi</h2>
               {myFuels.length === 0 ? (
-                <p className="text-xs text-slate-400">Belum ada riwayat pengisian fuel.</p>
+                <p className="text-xs text-[var(--muted-foreground)]">Belum ada riwayat pengisian fuel.</p>
               ) : (
                 myFuels.map((f) => (
-                  <div key={f.id} className="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-1 text-xs">
+                  <div key={f.id} className="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1 text-xs">
                     <div className="flex items-center justify-between">
-                      <span className="font-bold text-white">{f.operational_date} • {f.unit_code}</span>
-                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300">
+                      <span className="font-bold text-[var(--foreground)]">{f.operational_date} • {f.unit_code}</span>
+                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-700">
                         {f.approval_status}
                       </span>
                     </div>
-                    <div className="font-mono text-slate-200">
+                    <div className="font-mono text-[var(--foreground)]">
                       Odo: {f.odometer_km} KM • <strong>{f.liters} Liter</strong> • Rp {Number(f.amount_idr).toLocaleString('id-ID')}
                     </div>
-                    {f.is_full_tank && <div className="text-[11px] text-emerald-400 font-bold">✓ Full Tank + Berita Acara</div>}
+                    {f.is_full_tank && <div className="text-[11px] text-emerald-700 font-bold">✓ Full Tank + Berita Acara</div>}
                   </div>
                 ))
               )}
@@ -1356,43 +1356,43 @@ export default function DriverBusPwaPage() {
             TAB 5: PROFIL & VENDOR DRIVER
         ============================================================ */}
         {activeTab === 'profile' && (
-          <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-4 text-xs">
+          <div className="p-5 rounded-2xl bg-[var(--card)] border border-[var(--border)] space-y-4 text-xs">
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-sky-500/20 border border-sky-500/40 flex items-center justify-center text-sky-300 font-bold text-lg">
+              <div className="w-12 h-12 rounded-2xl bg-[var(--primary)]/10 border border-[var(--primary)]/30 flex items-center justify-center text-[var(--primary)] font-bold text-lg">
                 {driver.name?.charAt(0)}
               </div>
               <div>
-                <h2 className="text-base font-bold text-white">{driver.name}</h2>
-                <p className="text-slate-400 font-mono">NIK: {driver.nik}</p>
+                <h2 className="text-base font-bold text-[var(--foreground)]">{driver.name}</h2>
+                <p className="text-[var(--muted-foreground)] font-mono">NIK: {driver.nik}</p>
               </div>
             </div>
 
-            <div className="space-y-2 pt-2 border-t border-slate-800">
+            <div className="space-y-2 pt-2 border-t border-[var(--border)]">
               <div className="flex justify-between py-1.5">
-                <span className="text-slate-400">Vendor Terdaftar:</span>
-                <span className="font-bold text-white">PT. {driver.vendor_code} ({driver.vendor_name})</span>
+                <span className="text-[var(--muted-foreground)]">Vendor Terdaftar:</span>
+                <span className="font-bold text-[var(--foreground)]">PT. {driver.vendor_code} ({driver.vendor_name})</span>
               </div>
               <div className="flex justify-between py-1.5">
-                <span className="text-slate-400">Peran Akses:</span>
-                <span className="font-bold uppercase text-sky-400">{driver.role}</span>
+                <span className="text-[var(--muted-foreground)]">Peran Akses:</span>
+                <span className="font-bold uppercase text-[var(--primary)]">{driver.role}</span>
               </div>
               <div className="flex justify-between py-1.5">
-                <span className="text-slate-400">Nomor SIM:</span>
-                <span className="font-mono text-white">{driver.license_number || '-'}</span>
+                <span className="text-[var(--muted-foreground)]">Nomor SIM:</span>
+                <span className="font-mono text-[var(--foreground)]">{driver.license_number || '-'}</span>
               </div>
               <div className="flex justify-between py-1.5">
-                <span className="text-slate-400">Site Operasional:</span>
-                <span className="font-bold text-white">{driver.site || 'LBCT'}</span>
+                <span className="text-[var(--muted-foreground)]">Site Operasional:</span>
+                <span className="font-bold text-[var(--foreground)]">{driver.site || 'LBCT'}</span>
               </div>
               <div className="flex justify-between py-1.5">
-                <span className="text-slate-400">Unit Diizinkan (Vendor Sama):</span>
-                <span className="font-bold text-emerald-400">{allowedUnits.map((u) => u.unit_code).join(', ')}</span>
+                <span className="text-[var(--muted-foreground)]">Unit Diizinkan (Vendor Sama):</span>
+                <span className="font-bold text-emerald-700">{allowedUnits.map((u) => u.unit_code).join(', ')}</span>
               </div>
             </div>
 
             <button
               onClick={handleLogout}
-              className="w-full py-3 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 font-bold flex items-center justify-center gap-2"
+              className="w-full py-3 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-600 font-bold flex items-center justify-center gap-2"
             >
               <LogOut className="w-4 h-4" /> Keluar dari Driver Bus PWA
             </button>
@@ -1402,11 +1402,11 @@ export default function DriverBusPwaPage() {
 
       {/* MODAL MEMPERBAIKI DATA YANG DIKEMBALIKAN ADMIN */}
       {reviseModal && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-700 rounded-2xl max-w-sm w-full p-5 space-y-4 text-xs">
+        <div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl max-w-sm w-full p-5 space-y-4 text-xs">
             <div className="flex items-center justify-between">
-              <h3 className="font-bold text-sm text-white">Perbaiki Data Operasional</h3>
-              <button onClick={() => setReviseModal(null)} className="p-1 text-slate-400">
+              <h3 className="font-bold text-sm text-[var(--foreground)]">Perbaiki Data Operasional</h3>
+              <button onClick={() => setReviseModal(null)} className="p-1 text-[var(--muted-foreground)]">
                 <X className="w-4 h-4" />
               </button>
             </div>
@@ -1421,7 +1421,7 @@ export default function DriverBusPwaPage() {
                       step="0.1"
                       value={reviseModal.km_start}
                       onChange={(e) => setReviseModal({ ...reviseModal, km_start: e.target.value })}
-                      className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                      className="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]"
                       required
                     />
                   </div>
@@ -1432,7 +1432,7 @@ export default function DriverBusPwaPage() {
                       step="0.1"
                       value={reviseModal.km_end || ''}
                       onChange={(e) => setReviseModal({ ...reviseModal, km_end: e.target.value })}
-                      className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                      className="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]"
                     />
                   </div>
                   <div>
@@ -1441,7 +1441,7 @@ export default function DriverBusPwaPage() {
                       type="number"
                       value={reviseModal.passenger_count || 0}
                       onChange={(e) => setReviseModal({ ...reviseModal, passenger_count: e.target.value })}
-                      className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                      className="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]"
                     />
                   </div>
                   <div>
@@ -1451,7 +1451,7 @@ export default function DriverBusPwaPage() {
                       accept="image/*"
                       capture="environment"
                       onChange={(e) => handlePhotoCapture(e, (val) => setReviseModal((prev) => ({ ...prev, new_photo_end: val })))}
-                      className="w-full text-slate-400"
+                      className="w-full text-[var(--muted-foreground)]"
                     />
                   </div>
                 </>
@@ -1464,7 +1464,7 @@ export default function DriverBusPwaPage() {
                       step="0.1"
                       value={reviseModal.odometer_km}
                       onChange={(e) => setReviseModal({ ...reviseModal, odometer_km: e.target.value })}
-                      className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                      className="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]"
                       required
                     />
                   </div>
@@ -1475,7 +1475,7 @@ export default function DriverBusPwaPage() {
                       step="0.01"
                       value={reviseModal.liters}
                       onChange={(e) => setReviseModal({ ...reviseModal, liters: e.target.value })}
-                      className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                      className="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]"
                       required
                     />
                   </div>
@@ -1485,7 +1485,7 @@ export default function DriverBusPwaPage() {
                       type="number"
                       value={reviseModal.amount_idr}
                       onChange={(e) => setReviseModal({ ...reviseModal, amount_idr: e.target.value })}
-                      className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                      className="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]"
                       required
                     />
                   </div>
@@ -1496,7 +1496,7 @@ export default function DriverBusPwaPage() {
                       accept="image/*,application/pdf"
                       capture="environment"
                       onChange={(e) => handlePhotoCapture(e, (val) => setReviseModal((prev) => ({ ...prev, new_ba_file: val })))}
-                      className="w-full text-slate-400"
+                      className="w-full text-[var(--muted-foreground)]"
                     />
                   </div>
                 </>
@@ -1509,14 +1509,14 @@ export default function DriverBusPwaPage() {
                   value={reviseModal.driver_notes || ''}
                   onChange={(e) => setReviseModal({ ...reviseModal, driver_notes: e.target.value })}
                   placeholder="Keterangan perbaikan data..."
-                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                  className="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-bold"
+                className="w-full py-2.5 rounded-xl bg-emerald-500 text-white font-bold"
               >
                 Kirim Perbaikan Data
               </button>
@@ -1526,11 +1526,11 @@ export default function DriverBusPwaPage() {
       )}
 
       {/* Bottom Navigation Bar (Mobile PWA Native Experience) */}
-      <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-30 bg-slate-900/95 backdrop-blur-md border-t border-slate-800 px-2 py-2 grid grid-cols-5 gap-1">
+      <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-30 bg-[var(--card)]/95 backdrop-blur-md border-t border-[var(--border)] px-2 py-2 grid grid-cols-5 gap-1">
         <button
           onClick={() => setActiveTab('session')}
           className={`flex flex-col items-center py-1.5 rounded-xl text-[10px] font-bold ${
-            activeTab === 'session' ? 'text-sky-400 bg-sky-500/10' : 'text-slate-400'
+            activeTab === 'session' ? 'text-[var(--primary)] bg-[var(--primary)]/10' : 'text-[var(--muted-foreground)]'
           }`}
         >
           <Clock className="w-4 h-4 mb-0.5" />
@@ -1540,7 +1540,7 @@ export default function DriverBusPwaPage() {
         <button
           onClick={() => setActiveTab('fuel')}
           className={`flex flex-col items-center py-1.5 rounded-xl text-[10px] font-bold ${
-            activeTab === 'fuel' ? 'text-amber-400 bg-amber-500/10' : 'text-slate-400'
+            activeTab === 'fuel' ? 'text-amber-700 bg-amber-500/10' : 'text-[var(--muted-foreground)]'
           }`}
         >
           <Fuel className="w-4 h-4 mb-0.5" />
@@ -1550,7 +1550,7 @@ export default function DriverBusPwaPage() {
         <button
           onClick={() => setActiveTab('revision')}
           className={`flex flex-col items-center py-1.5 rounded-xl text-[10px] font-bold relative ${
-            activeTab === 'revision' ? 'text-rose-400 bg-rose-500/10' : 'text-slate-400'
+            activeTab === 'revision' ? 'text-rose-600 bg-rose-500/10' : 'text-[var(--muted-foreground)]'
           }`}
         >
           <Edit3 className="w-4 h-4 mb-0.5" />
@@ -1565,7 +1565,7 @@ export default function DriverBusPwaPage() {
         <button
           onClick={() => setActiveTab('history')}
           className={`flex flex-col items-center py-1.5 rounded-xl text-[10px] font-bold ${
-            activeTab === 'history' ? 'text-emerald-400 bg-emerald-500/10' : 'text-slate-400'
+            activeTab === 'history' ? 'text-emerald-700 bg-emerald-500/10' : 'text-[var(--muted-foreground)]'
           }`}
         >
           <FileText className="w-4 h-4 mb-0.5" />
@@ -1575,7 +1575,7 @@ export default function DriverBusPwaPage() {
         <button
           onClick={() => setActiveTab('profile')}
           className={`flex flex-col items-center py-1.5 rounded-xl text-[10px] font-bold ${
-            activeTab === 'profile' ? 'text-indigo-400 bg-indigo-500/10' : 'text-slate-400'
+            activeTab === 'profile' ? 'text-indigo-600 bg-indigo-500/10' : 'text-[var(--muted-foreground)]'
           }`}
         >
           <User className="w-4 h-4 mb-0.5" />
