@@ -6,6 +6,7 @@ import { Plus, Edit2, Trash2, Search, X, Paperclip, FileText } from 'lucide-reac
 import { motion, AnimatePresence } from 'framer-motion';
 import CustomSelect from '../../components/ui/CustomSelect';
 import { calculateDaysRemaining, getStatusColorBadge, checkContractNotifications } from '../../lib/utils';
+import { systemOptionsApi } from '../../lib/systemOptionsApi';
 
 export default function UnitContractsPage() {
   const [contracts, setContracts] = useState([]);
@@ -13,7 +14,18 @@ export default function UnitContractsPage() {
   const [filterSite, setFilterSite] = useState('Semua');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingContract, setEditingContract] = useState(null);
+  const [siteOptions, setSiteOptions] = useState(['LBCT', 'IDMG', 'SPCT']);
   const { showLoading, hideLoading } = useLoading();
+
+  useEffect(() => {
+    let active = true;
+    systemOptionsApi.getOptions({ group: 'site_list' }).then((res) => {
+      if (active && res?.ok && Array.isArray(res.data) && res.data.length > 0) {
+        setSiteOptions(res.data.map((s) => s.value));
+      }
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []);
 
   const DEPARTMENTS = [
     { label: 'CCI', value: 'CCI' },
@@ -271,9 +283,7 @@ export default function UnitContractsPage() {
           <CustomSelect
             options={[
               { value: 'Semua', label: 'Semua Site' },
-              { value: 'LBCT', label: 'LBCT' },
-              { value: 'IDMG', label: 'IDMG' },
-              { value: 'SPCT', label: 'SPCT' }
+              ...siteOptions.map(s => ({ value: s, label: s }))
             ]}
             value={filterSite}
             onChange={setFilterSite}
@@ -516,11 +526,7 @@ export default function UnitContractsPage() {
                         <CustomSelect 
                           value={formData.site} 
                           onChange={(val) => setFormData({...formData, site: val})}
-                          options={[
-                            {label: 'LBCT', value: 'LBCT'},
-                            {label: 'IDMG', value: 'IDMG'},
-                            {label: 'SPCT', value: 'SPCT'}
-                          ]}
+                          options={siteOptions.map(s => ({ label: s, value: s }))}
                         />
                       </div>
                     </div>

@@ -29,6 +29,7 @@ import {
 import { api as gasClient } from '../../lib/gasClient';
 import initialIncidents from '../../data/initialCateringIncidents.json';
 import { printCateringIncident } from '../../utils/cateringIncidentPrint';
+import { systemOptionsApi } from '../../lib/systemOptionsApi';
 
 const VENDORS_LIST = [
   { id: 'VEND-ABS', name: 'CV ABS', catering: 'Catering GAS', site: 'LBCT' },
@@ -82,6 +83,9 @@ export default function CateringIncidentsPage() {
   // Modals
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [selectedIncident, setSelectedIncident] = useState(null);
+  const [vendorsList, setVendorsList] = useState(VENDORS_LIST);
+  const [categoriesList, setCategoriesList] = useState(CATEGORIES);
+  const [sitesList, setSitesList] = useState(['LBCT', 'IDMG', 'SPCT']);
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
 
   // Form State for New Incident
@@ -133,9 +137,33 @@ export default function CateringIncidentsPage() {
     }
   };
 
-  // Auto-sync on mount
+  // Auto-sync on mount & load catering vendors/sites/categories from system_options
   useEffect(() => {
     syncWithDatabase();
+    let active = true;
+    systemOptionsApi.getOptions().then((res) => {
+      if (!active || !res?.ok || !Array.isArray(res.data)) return;
+      const cateringVendors = res.data
+        .filter((opt) => opt.group_key === 'catering_vendor' || String(opt.meta?.vendor_category || '').toLowerCase() === 'catering')
+        .map((opt) => ({
+          id: opt.value,
+          name: opt.label,
+          catering: opt.meta?.catering || opt.label,
+          site: opt.meta?.site || 'LBCT'
+        }));
+      if (cateringVendors.length > 0) {
+        setVendorsList(cateringVendors);
+      }
+      const cats = res.grouped?.catering_incident_category;
+      if (Array.isArray(cats) && cats.length > 0) {
+        setCategoriesList(cats.map((c) => c.label));
+      }
+      const sites = res.grouped?.site_list;
+      if (Array.isArray(sites) && sites.length > 0) {
+        setSitesList(sites.map((s) => s.value));
+      }
+    }).catch(() => {});
+    return () => { active = false; };
   }, []);
 
   // Push Local to Spreadsheet
@@ -168,7 +196,7 @@ export default function CateringIncidentsPage() {
 
   // Vendor selection handler in form
   const handleVendorSelect = (vendorId) => {
-    const v = VENDORS_LIST.find(item => item.id === vendorId);
+    const v = vendorsList.find(item => item.id === vendorId);
     if (v) {
       setFormData(prev => ({
         ...prev,
@@ -505,9 +533,9 @@ export default function CateringIncidentsPage() {
               className="px-3 py-2 text-xs rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]"
             >
               <option value="all">Semua Site</option>
-              <option value="LBCT">Site LBCT</option>
-              <option value="IDMG">Site IDMG</option>
-              <option value="SPCT">Site SPCT</option>
+              {sitesList.map(s => (
+                <option key={s} value={s}>Site {s}</option>
+              ))}
             </select>
 
             <select
@@ -516,7 +544,7 @@ export default function CateringIncidentsPage() {
               className="px-3 py-2 text-xs rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]"
             >
               <option value="all">Semua Vendor</option>
-              {VENDORS_LIST.map(v => (
+              {vendorsList.map(v => (
                 <option key={v.id} value={v.id}>{v.name}</option>
               ))}
             </select>
@@ -708,7 +736,7 @@ export default function CateringIncidentsPage() {
                         onChange={(e) => handleVendorSelect(e.target.value)}
                         className="w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]"
                       >
-                        {VENDORS_LIST.map(v => (
+                        {vendorsList.map(v => (
                           <option key={v.id} value={v.id}>{v.name} ({v.catering})</option>
                         ))}
                       </select>
@@ -764,7 +792,7 @@ export default function CateringIncidentsPage() {
                         onChange={(e) => setFormData({ ...formData, category: e.target.value })}
                         className="w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]"
                       >
-                        {CATEGORIES.map(c => (
+                        {categoriesList.map(c => (
                           <option key={c} value={c}>{c}</option>
                         ))}
                       </select>

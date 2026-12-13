@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { toast } from 'sonner';
+import { useAuth } from '../context/AuthContext';
 import { systemOptionsApi } from '../lib/systemOptionsApi';
 import {
-  Settings, Plus, Trash2, Edit3, Palette, Check, X,
-  Calendar, Utensils, Truck, MapPin, Tag, Sparkles, RefreshCw
+  Settings, Plus, Trash2, Edit3, Palette, X, Lock,
+  Calendar, Utensils, Truck, MapPin, Tag, Sparkles, RefreshCw, Building2
 } from 'lucide-react';
 
 const PRESET_GROUPS = [
@@ -16,13 +17,16 @@ const PRESET_GROUPS = [
   },
   {
     key: 'catering_vendor',
-    label: 'Vendor Catering',
-    desc: 'Daftar vendor katering untuk Scoring & Temuan Sidak',
+    label: 'Vendor Catering (Untuk Inspeksi)',
+    desc: 'Vendor kategori Catering — otomatis tampil di Inspeksi & Temuan Sidak Katering',
     icon: Utensils,
     hasColor: true,
+    defaultMeta: { vendor_category: 'catering' },
     metaFields: [
       { key: 'catering', label: 'Nama Katering (Brand)', placeholder: 'Contoh: Catering GAS' },
       { key: 'site', label: 'Site', placeholder: 'LBCT / IDMG / SPCT' },
+      { key: 'kitchen_type', label: 'Tipe Dapur', placeholder: 'A1 / A2 / A3' },
+      { key: 'pic_name', label: 'Nama PIC Vendor', placeholder: 'Contoh: Pak Agus' },
     ],
   },
   {
@@ -31,22 +35,35 @@ const PRESET_GROUPS = [
     desc: 'Daftar vendor transport & armada bus (PT. TDK, PT. AMP, dll)',
     icon: Truck,
     hasColor: true,
+    defaultMeta: { vendor_category: 'transport' },
     metaFields: [
       { key: 'type', label: 'Jenis Layanan', placeholder: 'Bus Operasional / Travel / Maskapai' },
     ],
+  },
+  {
+    key: 'general_vendor',
+    label: 'Vendor Umum / Kontraktor',
+    desc: 'Vendor non-catering (tidak akan muncul di dropdown Inspeksi Katering)',
+    icon: Building2,
+    hasColor: true,
+    defaultMeta: { vendor_category: 'general' },
+    metaFields: [
+      { key: 'site', label: 'Site', placeholder: 'LBCT / IDMG / SPCT' },
+      { key: 'service', label: 'Bidang Jasa', placeholder: 'Maintenance / Laundry / Sipil' },
+    ],
+  },
+  {
+    key: 'site_list',
+    label: 'Daftar Site Operasional',
+    desc: 'Lokasi site kerja (LBCT, IDMG, SPCT, dll) untuk semua dropdown Site',
+    icon: MapPin,
+    hasColor: true,
   },
   {
     key: 'catering_incident_category',
     label: 'Kategori Temuan Katering',
     desc: 'Pilihan jenis temuan pada modul Temuan & Sidak Katering',
     icon: Tag,
-    hasColor: true,
-  },
-  {
-    key: 'site_list',
-    label: 'Daftar Site Operasional',
-    desc: 'Lokasi site kerja (LBCT, IDMG, SPCT, dll)',
-    icon: MapPin,
     hasColor: true,
   },
   {
@@ -65,6 +82,9 @@ const COLOR_SWATCHES = [
 ];
 
 export default function SettingsPage() {
+  const { user } = useAuth();
+  const isAdmin = String(user?.role || '').toLowerCase() === 'admin';
+
   const [activeGroup, setActiveGroup] = useState('calendar_category');
   const [options, setOptions] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -151,10 +171,15 @@ export default function SettingsPage() {
       return toast.warning('Nama / Label pilihan wajib diisi');
     }
     try {
+      const mergedMeta = {
+        ...(currentGroupMeta.defaultMeta || {}),
+        ...(form.meta || {}),
+      };
       await systemOptionsApi.saveOption({
         ...form,
         group_key: activeGroup,
         value: form.value.trim() || form.label.trim(),
+        meta: mergedMeta,
       });
       toast.success(form.id ? 'Pilihan berhasil diperbarui' : 'Pilihan baru berhasil ditambahkan');
       resetForm(activeGroup);
@@ -188,6 +213,22 @@ export default function SettingsPage() {
     }
   };
 
+  if (!isAdmin) {
+    return (
+      <div className="min-h-[65vh] flex items-center justify-center p-6">
+        <div className="max-w-md w-full bg-[var(--card)] border border-rose-500/30 rounded-2xl p-8 text-center space-y-3 shadow-sm">
+          <div className="w-12 h-12 rounded-2xl bg-rose-500/10 text-rose-600 flex items-center justify-center mx-auto">
+            <Lock className="w-6 h-6" />
+          </div>
+          <h2 className="text-lg font-bold text-[var(--foreground)]">Akses Terbatas (Khusus Role Admin)</h2>
+          <p className="text-xs text-[var(--muted-foreground)]">
+            Menu Pengaturan Pilihan & Master Vendor/Site Sistem hanya dapat diakses dan diubah oleh akun dengan role <strong>admin</strong>.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6 pb-16">
       {/* Header */}
@@ -220,7 +261,23 @@ export default function SettingsPage() {
             const Icon = g.icon || Tag;
             const active = activeGroup === g.key;
             const count = options.filter((o) => o.group_key === g.key).length;
-            return (
+            if (!isAdmin) {
+    return (
+      <div className="min-h-[65vh] flex items-center justify-center p-6">
+        <div className="max-w-md w-full bg-[var(--card)] border border-rose-500/30 rounded-2xl p-8 text-center space-y-3 shadow-sm">
+          <div className="w-12 h-12 rounded-2xl bg-rose-500/10 text-rose-600 flex items-center justify-center mx-auto">
+            <Lock className="w-6 h-6" />
+          </div>
+          <h2 className="text-lg font-bold text-[var(--foreground)]">Akses Terbatas (Khusus Role Admin)</h2>
+          <p className="text-xs text-[var(--muted-foreground)]">
+            Menu Pengaturan Pilihan & Master Vendor/Site Sistem hanya dapat diakses dan diubah oleh akun dengan role <strong>admin</strong>.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
               <button
                 key={g.key}
                 onClick={() => handleSelectGroup(g.key)}

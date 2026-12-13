@@ -25,15 +25,18 @@ const DEFAULT_SEEDS = [
   { group_key: 'calendar_category', value: 'Other', label: 'Lain-lain', color: '#64748B', sort_order: 5 },
   { group_key: 'calendar_category', value: 'Birthday', label: 'Ulang Tahun', color: '#DB2777', sort_order: 6 },
 
-  // Vendor Catering
-  { group_key: 'catering_vendor', value: 'VEND-ABS', label: 'CV ABS', color: '#0F766E', meta: { catering: 'Catering GAS', site: 'LBCT' }, sort_order: 1 },
-  { group_key: 'catering_vendor', value: 'VEND-MOMS', label: 'CV Moms Ainun', color: '#0369A1', meta: { catering: "Catering Mom's", site: 'IDMG' }, sort_order: 2 },
-  { group_key: 'catering_vendor', value: 'VEND-SANDAGA', label: 'PT Sandaga Perkasa', color: '#B45309', meta: { catering: 'Catering Sandaga', site: 'SPCT' }, sort_order: 3 },
-  { group_key: 'catering_vendor', value: 'VEND-MANGGALA', label: 'CV Manggala Raya', color: '#4338CA', meta: { catering: 'Catering Manggala raya', site: 'LBCT' }, sort_order: 4 },
+  // Vendor Catering (otomatis muncul di modul Inspeksi Katering & Temuan Sidak)
+  { group_key: 'catering_vendor', value: 'VEND-ABS', label: 'CV ABS', color: '#0F766E', meta: { vendor_category: 'catering', catering: 'Catering GAS', site: 'LBCT', kitchen_type: 'A1', pic_name: 'Pak Agus' }, sort_order: 1 },
+  { group_key: 'catering_vendor', value: 'VEND-MOMS', label: 'CV Moms Ainun', color: '#0369A1', meta: { vendor_category: 'catering', catering: "Catering Mom's", site: 'IDMG', kitchen_type: 'A2', pic_name: 'Ibu Ainun' }, sort_order: 2 },
+  { group_key: 'catering_vendor', value: 'VEND-SANDAGA', label: 'PT Sandaga Perkasa', color: '#B45309', meta: { vendor_category: 'catering', catering: 'Catering Sandaga', site: 'SPCT', kitchen_type: 'A3', pic_name: 'Pak Rudi' }, sort_order: 3 },
+  { group_key: 'catering_vendor', value: 'VEND-MANGGALA', label: 'CV Manggala Raya', color: '#4338CA', meta: { vendor_category: 'catering', catering: 'Catering Manggala raya', site: 'LBCT', kitchen_type: 'A2', pic_name: 'Pak Hendra' }, sort_order: 4 },
 
   // Vendor Transport & Bus
-  { group_key: 'transport_vendor', value: 'TDK', label: 'PT. TDK', color: '#4F46E5', meta: { type: 'Bus Operasional' }, sort_order: 1 },
-  { group_key: 'transport_vendor', value: 'AMP', label: 'PT. AMP', color: '#0D9488', meta: { type: 'Bus Operasional' }, sort_order: 2 },
+  { group_key: 'transport_vendor', value: 'TDK', label: 'PT. TDK', color: '#4F46E5', meta: { vendor_category: 'transport', type: 'Bus Operasional' }, sort_order: 1 },
+  { group_key: 'transport_vendor', value: 'AMP', label: 'PT. AMP', color: '#0D9488', meta: { vendor_category: 'transport', type: 'Bus Operasional' }, sort_order: 2 },
+
+  // Vendor Umum / Kontraktor (Non-Catering)
+  { group_key: 'general_vendor', value: 'VEND-GEN-01', label: 'PT Mitra Sarana Umum', color: '#64748B', meta: { vendor_category: 'general', site: 'LBCT', service: 'Maintenance & Sipil' }, sort_order: 1 },
 
   // Kategori Temuan & Sidak Katering
   { group_key: 'catering_incident_category', value: 'Higiene & Sanitasi', label: 'Higiene & Sanitasi', color: '#0284C7', sort_order: 1 },
@@ -114,7 +117,7 @@ export function registerSystemOptions(app, { query, authenticateToken, requireRo
     }
   });
 
-  app.post('/api/system-options', authenticateToken, requireRole('admin', 'ga_admin', 'ga_gl'), async (req, res) => {
+  app.post('/api/system-options', authenticateToken, requireRole('admin'), async (req, res) => {
     try {
       await ensureSeeded();
       const { id, group_key, value, label, color, meta, sort_order, is_active } = req.body || {};
@@ -182,7 +185,7 @@ export function registerSystemOptions(app, { query, authenticateToken, requireRo
     }
   });
 
-  app.delete('/api/system-options/:id', authenticateToken, requireRole('admin', 'ga_admin', 'ga_gl'), async (req, res) => {
+  app.delete('/api/system-options/:id', authenticateToken, requireRole('admin'), async (req, res) => {
     try {
       await ensureSeeded();
       await query('DELETE FROM system_options WHERE id = $1;', [req.params.id]);

@@ -34,6 +34,7 @@ import criteriaData from '../../data/cateringChecklistCriteria.json';
 import { api as gasClient } from '../../lib/gasClient';
 import CustomSelect from '../../components/ui/CustomSelect';
 import { generateCateringPdfReport } from '../../utils/cateringPdfExport';
+import { systemOptionsApi } from '../../lib/systemOptionsApi';
 
 // Default Catering Vendors profile matching Excel Standar Report
 const DEFAULT_VENDORS = [
@@ -105,6 +106,7 @@ export default function CateringScoringPage() {
     } catch {}
     return DEFAULT_VENDORS;
   });
+  const [siteList, setSiteList] = useState(['LBCT', 'IDMG', 'SPCT']);
 
   const [scorings, setScorings] = useState(() => {
     try {
@@ -156,6 +158,35 @@ export default function CateringScoringPage() {
     checklist_answers: {},
     photos: [] // [{ id, name, data, caption }]
   });
+
+  // Load dynamic catering vendors & sites from system_options (hanya vendor kategori catering)
+  useEffect(() => {
+    let active = true;
+    systemOptionsApi.getOptions().then((res) => {
+      if (!active || !res?.ok || !Array.isArray(res.data)) return;
+      const cateringVendors = res.data
+        .filter((opt) => opt.group_key === 'catering_vendor' || String(opt.meta?.vendor_category || '').toLowerCase() === 'catering')
+        .map((opt) => ({
+          id: opt.value,
+          vendor_name: opt.label,
+          catering_name: opt.meta?.catering || opt.label,
+          site: opt.meta?.site || 'LBCT',
+          kitchen_type: opt.meta?.kitchen_type || 'A1',
+          pic_name: opt.meta?.pic_name || '-',
+          target_frequency: 2,
+          target_score: 85,
+          status: 'Aktif'
+        }));
+      if (cateringVendors.length > 0) {
+        setVendors(cateringVendors);
+      }
+      const sites = res.grouped?.site_list;
+      if (Array.isArray(sites) && sites.length > 0) {
+        setSiteList(sites.map((s) => s.value));
+      }
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []);
 
   // Save to localStorage
   useEffect(() => {
@@ -550,9 +581,7 @@ export default function CateringScoringPage() {
 
   const siteOptions = [
     { value: 'all', label: 'Semua Site Operasional' },
-    { value: 'LBCT', label: 'Site LBCT' },
-    { value: 'IDMG', label: 'Site IDMG' },
-    { value: 'SPCT', label: 'Site SPCT' }
+    ...siteList.map(s => ({ value: s, label: `Site ${s}` }))
   ];
 
   const vendorOptions = [
