@@ -24,9 +24,9 @@ export default function InvoiceDashboardPage() {
   const [invoices, setInvoices] = useState([]);
   const [sysOptions, setSysOptions] = useState([]);
   const [rekapTab, setRekapTab] = useState('Catering');
-  const [rekapYear, setRekapYear] = useState(String(new Date().getFullYear()));
-  const [rekapSite, setRekapSite] = useState('ALL');
-  const [rekapVendor, setRekapVendor] = useState('ALL');
+  const [rekapYear, setRekapYear] = useState('2026');
+  const [rekapSite, setRekapSite] = useState('LBCT');
+  const [rekapVendor, setRekapVendor] = useState('');
   const { showLoading, hideLoading } = useGlobalLoading();
 
   useEffect(() => {
@@ -229,8 +229,7 @@ export default function InvoiceDashboardPage() {
     const sites = sysOptions
       .filter((o) => o.group_key === 'site_list' && o.is_active !== false)
       .map((o) => ({ value: o.value, label: o.label }));
-    const base = sites.length > 0 ? sites : ['LBCT', 'IDMG', 'SPCT'].map((s) => ({ value: s, label: s }));
-    return [{ value: 'ALL', label: 'Semua Site' }, ...base];
+    return sites.length > 0 ? sites : ['LBCT', 'IDMG', 'SPCT'].map((s) => ({ value: s, label: s }));
   }, [sysOptions]);
 
   const rekapYearOptions = useMemo(() => {
@@ -248,30 +247,43 @@ export default function InvoiceDashboardPage() {
   const rekapVendorOptions = useMemo(() => {
     const activeTabObj = REKAP_TABS.find((t) => t.key === rekapTab);
     const map = new Map();
-    sysOptions
-      .filter((o) => o.group_key === activeTabObj?.groupKey && o.is_active !== false)
-      .forEach((o) => {
-        if (rekapSite === 'ALL' || !o.meta?.site || String(o.meta.site).toUpperCase() === rekapSite.toUpperCase()) {
-          map.set(o.label.toLowerCase(), { value: o.label, label: o.label });
-        }
-      });
     invoices.forEach((inv) => {
       if (inferInvoiceCategory(inv) !== rekapTab) return;
-      if (rekapSite !== 'ALL' && String(inv.site || '').toUpperCase() !== rekapSite.toUpperCase()) return;
+      if (String(inv.site || '').toUpperCase() !== rekapSite.toUpperCase()) return;
       const v = String(inv.vendor || inv.vendor_name || '').trim();
       if (v && !map.has(v.toLowerCase())) {
         map.set(v.toLowerCase(), { value: v, label: v });
       }
     });
-    return [{ value: 'ALL', label: 'Semua Vendor' }, ...Array.from(map.values())];
+    sysOptions
+      .filter((o) => o.group_key === activeTabObj?.groupKey && o.is_active !== false)
+      .forEach((o) => {
+        if (!o.meta?.site || String(o.meta.site).toUpperCase() === rekapSite.toUpperCase()) {
+          if (!map.has(o.label.toLowerCase())) {
+            map.set(o.label.toLowerCase(), { value: o.label, label: o.label });
+          }
+        }
+      });
+    return Array.from(map.values());
   }, [sysOptions, invoices, rekapTab, rekapSite]);
+
+  useEffect(() => {
+    if (rekapVendorOptions.length === 0) {
+      if (rekapVendor !== '') setRekapVendor('');
+      return;
+    }
+    const exists = rekapVendorOptions.some((v) => v.value.toLowerCase() === rekapVendor.toLowerCase());
+    if (!exists) {
+      setRekapVendor(rekapVendorOptions[0].value);
+    }
+  }, [rekapVendorOptions, rekapVendor]);
 
   const rekapRows = useMemo(() => {
     const yearNum = Number(rekapYear) || new Date().getFullYear();
     const filtered = invoices.filter((inv) => {
       if (inferInvoiceCategory(inv) !== rekapTab) return false;
-      if (rekapSite !== 'ALL' && String(inv.site || '').toUpperCase() !== rekapSite.toUpperCase()) return false;
-      if (rekapVendor !== 'ALL' && String(inv.vendor || inv.vendor_name || '').toLowerCase() !== rekapVendor.toLowerCase()) return false;
+      if (String(inv.site || '').toUpperCase() !== rekapSite.toUpperCase()) return false;
+      if (!rekapVendor || String(inv.vendor || inv.vendor_name || '').toLowerCase() !== rekapVendor.toLowerCase()) return false;
       const d = parseDate(inv.periode_start || inv.tgl_berkas || inv.invoice_date || inv.created_at);
       if (!d || d.getFullYear() !== yearNum) return false;
       return true;
@@ -484,7 +496,6 @@ export default function InvoiceDashboardPage() {
                   type="button"
                   onClick={() => {
                     setRekapTab(tab.key);
-                    setRekapVendor('ALL');
                   }}
                   className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border transition-all ${
                     active
@@ -500,9 +511,31 @@ export default function InvoiceDashboardPage() {
           </div>
         </div>
 
-        {/* Filters: Tahun, Site, Vendor */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div>
+        {/* Filters: Site (3 opsi langsung), Tahun, Vendor */}
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+          <div className="md:col-span-4">
+            <label className="block text-xs font-semibold text-[var(--muted-foreground)] mb-1">Site</label>
+            <div className="grid grid-cols-3 gap-1.5">
+              {rekapSiteOptions.map((s) => {
+                const active = rekapSite.toUpperCase() === s.value.toUpperCase();
+                return (
+                  <button
+                    key={s.value}
+                    type="button"
+                    onClick={() => setRekapSite(s.value)}
+                    className={`px-3 py-2 rounded-xl text-xs font-bold border transition-all ${
+                      active
+                        ? 'bg-[var(--primary)] text-white border-[var(--primary)] shadow-xs'
+                        : 'bg-[var(--background)] text-[var(--foreground)] border-[var(--border)] hover:bg-[var(--muted)]'
+                    }`}
+                  >
+                    {s.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <div className="md:col-span-3">
             <label className="block text-xs font-semibold text-[var(--muted-foreground)] mb-1">Tahun</label>
             <CustomSelect
               value={rekapYear}
@@ -512,24 +545,13 @@ export default function InvoiceDashboardPage() {
               searchPlaceholder="Cari tahun..."
             />
           </div>
-          <div>
-            <label className="block text-xs font-semibold text-[var(--muted-foreground)] mb-1">Site</label>
-            <CustomSelect
-              value={rekapSite}
-              onChange={(val) => {
-                setRekapSite(val);
-                setRekapVendor('ALL');
-              }}
-              options={rekapSiteOptions}
-              searchPlaceholder="Cari site..."
-            />
-          </div>
-          <div>
+          <div className="md:col-span-5">
             <label className="block text-xs font-semibold text-[var(--muted-foreground)] mb-1">Vendor</label>
             <CustomSelect
               value={rekapVendor}
               onChange={setRekapVendor}
               options={rekapVendorOptions}
+              placeholder="Belum ada vendor pada site ini"
               searchPlaceholder="Cari vendor..."
             />
           </div>
@@ -542,8 +564,6 @@ export default function InvoiceDashboardPage() {
               <tr>
                 <th className="px-4 py-3">Bulan</th>
                 <th className="px-4 py-3">Periode</th>
-                <th className="px-4 py-3">Vendor</th>
-                <th className="px-4 py-3">Site</th>
                 {rekapTab === 'Catering' && <th className="px-4 py-3 text-right">Total QTY</th>}
                 {rekapTab === 'Laundry' && <th className="px-4 py-3 text-right">Total QTY (Kg)</th>}
                 {rekapTab === 'Gas & Galon' && <th className="px-4 py-3 text-right">Total QTY (Pcs)</th>}
@@ -559,8 +579,6 @@ export default function InvoiceDashboardPage() {
                 <tr key={row.key} className={row.empty ? 'text-[var(--muted-foreground)]/60 bg-[var(--background)]/40' : 'hover:bg-[var(--muted)]/20'}>
                   <td className="px-4 py-2.5 font-semibold whitespace-nowrap">{row.monthLabel}</td>
                   <td className="px-4 py-2.5 whitespace-nowrap">{row.empty ? '—' : row.periodLabel}</td>
-                  <td className="px-4 py-2.5">{row.empty ? '—' : row.vendor}</td>
-                  <td className="px-4 py-2.5 whitespace-nowrap">{row.empty ? '—' : row.site}</td>
                   {['Catering', 'Laundry', 'Gas & Galon'].includes(rekapTab) && (
                     <td className="px-4 py-2.5 text-right font-mono">
                       {row.empty ? '—' : row.qty.toLocaleString('id-ID')}
@@ -594,7 +612,7 @@ export default function InvoiceDashboardPage() {
             </tbody>
             <tfoot className="bg-[var(--muted)]/40 font-bold border-t-2 border-[var(--border)]">
               <tr>
-                <td colSpan={4} className="px-4 py-3 text-right">Total ({rekapYear})</td>
+                <td colSpan={2} className="px-4 py-3 text-right">Total ({rekapYear})</td>
                 {['Catering', 'Laundry', 'Gas & Galon'].includes(rekapTab) && (
                   <td className="px-4 py-3 text-right font-mono">
                     {rekapRows.totalQty.toLocaleString('id-ID')}
