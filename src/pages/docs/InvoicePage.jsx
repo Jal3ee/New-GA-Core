@@ -39,7 +39,7 @@ export default function InvoicePage() {
     { label: 'Medali Mart', value: 'Medali Mart', category: 'Umum' },
     { label: 'Berkah Laundry', value: 'Berkah Laundry', category: 'Laundry', site: 'LBCT' },
     { label: 'Sandaga', value: 'Sandaga', category: 'Catering', site: 'SPCT' },
-    { label: 'Ila Miawa', value: 'Ila Miawa', category: 'Umum' },
+    { label: 'Ila Miawa', value: 'Ila Miawa', category: 'Catering', site: 'IDMG' },
     { label: 'Manggala Raya Catering', value: 'Manggala Raya Catering', category: 'Catering', site: 'LBCT' },
     { label: 'Manggala Raya gas & galon', value: 'Manggala Raya gas & galon', category: 'Gas & Galon', site: 'LBCT' },
     { label: 'Salsa Laundry', value: 'Salsa Laundry', category: 'Laundry', site: 'IDMG' },

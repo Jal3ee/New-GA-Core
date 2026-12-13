@@ -220,7 +220,7 @@ export default function InvoiceDashboardPage() {
     }
     if (/(gas\s*&?\s*galon)/i.test(vName)) return 'Gas & Galon';
     if (/(laundry)/i.test(vName)) return 'Laundry';
-    if (/(gemoy|moms ainun|sandaga|catering)/i.test(vName)) return 'Catering';
+    if (/(gemoy|moms ainun|sandaga|ila miawa|catering)/i.test(vName)) return 'Catering';
     if (/(trans duta|akbar makmur|serasi auto|trac|tdk|amp)/i.test(vName)) return 'Transport';
     return 'Umum';
   };
