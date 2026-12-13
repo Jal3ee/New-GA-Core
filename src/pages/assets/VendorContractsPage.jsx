@@ -15,14 +15,27 @@ export default function VendorContractsPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingContract, setEditingContract] = useState(null);
   const [siteOptions, setSiteOptions] = useState(['LBCT', 'IDMG', 'SPCT']);
+  const [vendorOptions, setVendorOptions] = useState([]);
+  const [manualVendorInput, setManualVendorInput] = useState(false);
   const { showLoading, hideLoading } = useLoading();
 
   useEffect(() => {
     let active = true;
-    systemOptionsApi.getOptions({ group: 'site_list' }).then((res) => {
-      if (active && res?.ok && Array.isArray(res.data) && res.data.length > 0) {
-        setSiteOptions(res.data.map((s) => s.value));
+    systemOptionsApi.getOptions().then((res) => {
+      if (!active || !res?.ok) return;
+      const sites = res.grouped?.site_list;
+      if (Array.isArray(sites) && sites.length > 0) {
+        setSiteOptions(sites.map((s) => s.value));
       }
+      const vendors = (res.data || [])
+        .filter((o) => ['catering_vendor', 'transport_vendor', 'general_vendor'].includes(o.group_key) && o.is_active !== false)
+        .map((o) => ({
+          value: o.label,
+          label: o.label,
+          site: o.meta?.site || '',
+          subtext: o.meta?.site ? `Site ${o.meta.site}` : undefined
+        }));
+      setVendorOptions(vendors);
     }).catch(() => {});
     return () => { active = false; };
   }, []);
@@ -360,34 +373,75 @@ export default function VendorContractsPage() {
             <div className="flex-1 overflow-y-auto p-6">
               <form id="vendorForm" onSubmit={handleSubmit} className="space-y-5">
                 <div>
-                  <label className="block text-sm font-medium text-[var(--foreground)] mb-1">Nama Vendor <span className="text-ruby-500">*</span></label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.nama_vendor}
-                    onChange={(e) => setFormData({...formData, nama_vendor: e.target.value})}
-                    className="w-full px-3 py-2 border border-[var(--border)] rounded-lg bg-[var(--card)] focus:ring-2 focus:ring-[var(--ring)] focus:border-transparent transition-all outline-none"
-                  />
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-sm font-medium text-[var(--foreground)]">Nama Vendor <span className="text-ruby-500">*</span></label>
+                    {vendorOptions.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setManualVendorInput(!manualVendorInput)}
+                        className="text-[11px] font-semibold text-[var(--primary)] hover:underline"
+                      >
+                        {manualVendorInput ? 'Pilih dari Master Vendor' : 'Ketik Manual'}
+                      </button>
+                    )}
+                  </div>
+                  {!manualVendorInput && vendorOptions.length > 0 ? (
+                    <CustomSelect
+                      value={formData.nama_vendor}
+                      onChange={(val) => {
+                        const matched = vendorOptions.find((v) => v.value === val);
+                        setFormData({
+                          ...formData,
+                          nama_vendor: val,
+                          site: matched?.site ? matched.site : formData.site
+                        });
+                      }}
+                      options={vendorOptions}
+                      placeholder="Pilih & cari nama vendor..."
+                      searchPlaceholder="Cari nama vendor..."
+                    />
+                  ) : (
+                    <input
+                      type="text"
+                      required
+                      value={formData.nama_vendor}
+                      onChange={(e) => setFormData({...formData, nama_vendor: e.target.value})}
+                      className="w-full px-3 py-2 border border-[var(--border)] rounded-lg bg-[var(--card)] focus:ring-2 focus:ring-[var(--ring)] focus:border-transparent transition-all outline-none"
+                    />
+                  )}
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-[var(--foreground)] mb-1">Site</label>
-                    <CustomSelect
-                      value={formData.site}
-                      onChange={(val) => setFormData({...formData, site: val})}
-                      options={siteOptions.map(s => ({ label: s, value: s }))}
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-[var(--foreground)] mb-1">Departement</label>
-                    <CustomSelect
-                      value={formData.dept}
-                      onChange={(val) => setFormData({...formData, dept: val})}
-                      options={DEPARTMENTS}
-                    />
-                  </div>
-                </div>
+                {(() => {
+                  const matchedVendor = !manualVendorInput
+                    ? vendorOptions.find((v) => v.value === formData.nama_vendor)
+                    : null;
+                  const isSiteLocked = Boolean(matchedVendor?.site);
+                  return (
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium text-[var(--foreground)] mb-1">
+                          Site {isSiteLocked && <span className="text-[10px] font-normal text-amber-600">(Terkunci)</span>}
+                        </label>
+                        <CustomSelect
+                          value={formData.site}
+                          onChange={(val) => setFormData({...formData, site: val})}
+                          options={siteOptions.map(s => ({ label: s, value: s }))}
+                          locked={isSiteLocked}
+                          searchPlaceholder="Cari site..."
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-[var(--foreground)] mb-1">Departement</label>
+                        <CustomSelect
+                          value={formData.dept}
+                          onChange={(val) => setFormData({...formData, dept: val})}
+                          options={DEPARTMENTS}
+                          searchPlaceholder="Cari departemen..."
+                        />
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>

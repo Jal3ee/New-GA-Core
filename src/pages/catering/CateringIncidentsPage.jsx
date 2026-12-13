@@ -30,6 +30,7 @@ import { api as gasClient } from '../../lib/gasClient';
 import initialIncidents from '../../data/initialCateringIncidents.json';
 import { printCateringIncident } from '../../utils/cateringIncidentPrint';
 import { systemOptionsApi } from '../../lib/systemOptionsApi';
+import CustomSelect from '../../components/ui/CustomSelect';
 
 const VENDORS_LIST = [
   { id: 'VEND-ABS', name: 'CV ABS', catering: 'Catering GAS', site: 'LBCT' },
@@ -526,63 +527,71 @@ export default function CateringIncidentsPage() {
             />
           </div>
 
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 md:pb-0">
-            <select
-              value={filterSite}
-              onChange={(e) => setFilterSite(e.target.value)}
-              className="px-3 py-2 text-xs rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]"
-            >
-              <option value="all">Semua Site</option>
-              {sitesList.map(s => (
-                <option key={s} value={s}>Site {s}</option>
-              ))}
-            </select>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="w-40">
+              <CustomSelect
+                value={filterSite}
+                onChange={setFilterSite}
+                options={[
+                  { value: 'all', label: 'Semua Site' },
+                  ...sitesList.map(s => ({ value: s, label: `Site ${s}` }))
+                ]}
+                searchPlaceholder="Cari site..."
+              />
+            </div>
 
-            <select
-              value={filterVendor}
-              onChange={(e) => setFilterVendor(e.target.value)}
-              className="px-3 py-2 text-xs rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]"
-            >
-              <option value="all">Semua Vendor</option>
-              {vendorsList.map(v => (
-                <option key={v.id} value={v.id}>{v.name}</option>
-              ))}
-            </select>
+            <div className="w-48">
+              <CustomSelect
+                value={filterVendor}
+                onChange={setFilterVendor}
+                options={[
+                  { value: 'all', label: 'Semua Vendor' },
+                  ...vendorsList.map(v => ({ value: v.id, label: v.name }))
+                ]}
+                searchPlaceholder="Cari vendor..."
+              />
+            </div>
 
-            <select
-              value={filterStatus}
-              onChange={(e) => setFilterStatus(e.target.value)}
-              className="px-3 py-2 text-xs rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]"
-            >
-              <option value="all">Semua Status</option>
-              <option value="Open">Open</option>
-              <option value="Dalam Tindak Lanjut">Dalam Tindak Lanjut</option>
-              <option value="Closed">Closed</option>
-            </select>
+            <div className="w-44">
+              <CustomSelect
+                value={filterStatus}
+                onChange={setFilterStatus}
+                options={[
+                  { value: 'all', label: 'Semua Status' },
+                  { value: 'Open', label: 'Open' },
+                  { value: 'Dalam Tindak Lanjut', label: 'Dalam Tindak Lanjut' },
+                  { value: 'Closed', label: 'Closed' }
+                ]}
+              />
+            </div>
 
-            <select
-              value={filterSeverity}
-              onChange={(e) => setFilterSeverity(e.target.value)}
-              className="px-3 py-2 text-xs rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]"
-            >
-              <option value="all">Semua Keparahan</option>
-              <option value="Rendah">Rendah</option>
-              <option value="Sedang">Sedang</option>
-              <option value="Tinggi">Tinggi</option>
-              <option value="Kritis">Kritis</option>
-            </select>
+            <div className="w-44">
+              <CustomSelect
+                value={filterSeverity}
+                onChange={setFilterSeverity}
+                options={[
+                  { value: 'all', label: 'Semua Keparahan' },
+                  { value: 'Rendah', label: 'Rendah' },
+                  { value: 'Sedang', label: 'Sedang' },
+                  { value: 'Tinggi', label: 'Tinggi' },
+                  { value: 'Kritis', label: 'Kritis' }
+                ]}
+              />
+            </div>
 
-            <select
-              value={filterAction}
-              onChange={(e) => setFilterAction(e.target.value)}
-              className="px-3 py-2 text-xs rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]"
-            >
-              <option value="all">Semua Tindakan</option>
-              <option value="Teguran">Teguran (Lisan/1/2)</option>
-              <option value="SP">Surat Peringatan (SP)</option>
-              <option value="Denda">Denda Finansial</option>
-              <option value="Korektif">Tindakan Korektif</option>
-            </select>
+            <div className="w-44">
+              <CustomSelect
+                value={filterAction}
+                onChange={setFilterAction}
+                options={[
+                  { value: 'all', label: 'Semua Tindakan' },
+                  { value: 'Teguran', label: 'Teguran (Lisan/1/2)' },
+                  { value: 'SP', label: 'Surat Peringatan (SP)' },
+                  { value: 'Denda', label: 'Denda Finansial' },
+                  { value: 'Korektif', label: 'Tindakan Korektif' }
+                ]}
+              />
+            </div>
           </div>
         </div>
       </div>
@@ -731,24 +740,23 @@ export default function CateringIncidentsPage() {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div>
                       <label className="block font-medium text-[var(--muted-foreground)] mb-1">Vendor Katering *</label>
-                      <select
+                      <CustomSelect
                         value={formData.vendor_id}
-                        onChange={(e) => handleVendorSelect(e.target.value)}
-                        className="w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]"
-                      >
-                        {vendorsList.map(v => (
-                          <option key={v.id} value={v.id}>{v.name} ({v.catering})</option>
-                        ))}
-                      </select>
+                        onChange={(val) => handleVendorSelect(val)}
+                        options={vendorsList.map(v => ({ value: v.id, label: `${v.name} (${v.catering})`, subtext: `Site ${v.site}` }))}
+                        searchPlaceholder="Cari vendor catering..."
+                      />
                     </div>
 
                     <div>
-                      <label className="block font-medium text-[var(--muted-foreground)] mb-1">Site Operasional</label>
-                      <input
-                        type="text"
-                        disabled
-                        value={`Site ${formData.site}`}
-                        className="w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--muted)]/50 text-[var(--muted-foreground)] font-medium"
+                      <label className="block font-medium text-[var(--muted-foreground)] mb-1">
+                        Site Operasional <span className="text-[10px] text-amber-600">(Terkunci sesuai vendor)</span>
+                      </label>
+                      <CustomSelect
+                        value={formData.site}
+                        onChange={() => {}}
+                        options={sitesList.map(s => ({ value: s, label: `Site ${s}` }))}
+                        locked={true}
                       />
                     </div>
 
@@ -787,29 +795,26 @@ export default function CateringIncidentsPage() {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div>
                       <label className="block font-medium text-[var(--muted-foreground)] mb-1">Kategori Masalah *</label>
-                      <select
+                      <CustomSelect
                         value={formData.category}
-                        onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                        className="w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]"
-                      >
-                        {categoriesList.map(c => (
-                          <option key={c} value={c}>{c}</option>
-                        ))}
-                      </select>
+                        onChange={(val) => setFormData({ ...formData, category: val })}
+                        options={categoriesList.map(c => ({ value: c, label: c }))}
+                        searchPlaceholder="Cari kategori temuan..."
+                      />
                     </div>
 
                     <div>
                       <label className="block font-medium text-[var(--muted-foreground)] mb-1">Tingkat Keparahan *</label>
-                      <select
+                      <CustomSelect
                         value={formData.severity}
-                        onChange={(e) => setFormData({ ...formData, severity: e.target.value })}
-                        className="w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] font-semibold"
-                      >
-                        <option value="Rendah">Rendah (Penyimpangan minor)</option>
-                        <option value="Sedang">Sedang (Perlu perbaikan segera)</option>
-                        <option value="Tinggi">Tinggi (Berdampak pada cita rasa/kesehatan)</option>
-                        <option value="Kritis">Kritis (Food hazard, kontaminan bahaya)</option>
-                      </select>
+                        onChange={(val) => setFormData({ ...formData, severity: val })}
+                        options={[
+                          { value: 'Rendah', label: 'Rendah (Penyimpangan minor)' },
+                          { value: 'Sedang', label: 'Sedang (Perlu perbaikan segera)' },
+                          { value: 'Tinggi', label: 'Tinggi (Berdampak pada cita rasa/kesehatan)' },
+                          { value: 'Kritis', label: 'Kritis (Food hazard, kontaminan bahaya)' }
+                        ]}
+                      />
                     </div>
                   </div>
 

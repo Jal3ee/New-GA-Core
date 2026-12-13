@@ -5,6 +5,7 @@ import { useGlobalLoading as useLoading } from '../../context/LoadingContext';
 import { Plus, Trash2, Search, X, Paperclip, FileText, ArrowRight, Clock, CheckCircle2, Calendar, ExternalLink, ShieldCheck, Check, Layers, UploadCloud, AlertCircle, Eye } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import CustomSelect from '../../components/ui/CustomSelect';
+import { systemOptionsApi } from '../../lib/systemOptionsApi';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 
@@ -88,6 +89,9 @@ export default function InvoicePage() {
     file_url: ''
   });
 
+  const [vendorOptions, setVendorOptions] = useState(VENDORS);
+  const [siteOptions, setSiteOptions] = useState(SITES);
+
   const fetchInvoices = async () => {
     showLoading();
     try {
@@ -104,12 +108,47 @@ export default function InvoicePage() {
 
   useEffect(() => {
     fetchInvoices();
+    let active = true;
+    systemOptionsApi.getOptions().then((res) => {
+      if (!active || !res?.ok || !Array.isArray(res.data)) return;
+      const sysVendors = res.data
+        .filter((o) => ['catering_vendor', 'transport_vendor', 'general_vendor'].includes(o.group_key) && o.is_active !== false)
+        .map((o) => ({
+          label: o.label,
+          value: o.label,
+          site: o.meta?.site || '',
+          category: o.group_key === 'catering_vendor' ? 'Catering' : o.group_key === 'transport_vendor' ? 'Transport' : 'Umum'
+        }));
+      if (sysVendors.length > 0) {
+        const seen = new Set(sysVendors.map((v) => v.label.toLowerCase()));
+        const merged = [...sysVendors, ...VENDORS.filter((v) => !seen.has(v.label.toLowerCase()))];
+        setVendorOptions(merged);
+      }
+      const sysSites = (res.grouped?.site_list || []).filter((s) => s.is_active !== false);
+      if (sysSites.length > 0) {
+        setSiteOptions(sysSites.map((s) => ({ label: s.label, value: s.value })));
+      }
+    }).catch(() => {});
+    return () => { active = false; };
   }, []);
 
+  const selectedVendorObj = vendorOptions.find((v) => v.value === formData.vendor || v.label === formData.vendor);
+  const isSiteLocked = Boolean(selectedVendorObj?.site);
+
+  const handleVendorSelect = (val) => {
+    const matched = vendorOptions.find((v) => v.value === val || v.label === val);
+    setFormData((prev) => ({
+      ...prev,
+      vendor: val,
+      site: matched?.site ? matched.site : prev.site
+    }));
+  };
+
   const openModal = () => {
+    const firstVendor = vendorOptions[0];
     setFormData({
-      vendor: 'Gemoy',
-      site: 'LBCT',
+      vendor: firstVendor?.value || 'Gemoy',
+      site: firstVendor?.site || siteOptions[0]?.value || 'LBCT',
       nilai: '',
       periode_start: '',
       periode_end: '',
@@ -603,8 +642,9 @@ export default function InvoicePage() {
                     <label className="block text-xs font-bold text-[var(--foreground)] mb-1">Pilih Vendor *</label>
                     <CustomSelect 
                       value={formData.vendor} 
-                      onChange={(val) => setFormData({...formData, vendor: val})}
-                      options={VENDORS}
+                      onChange={handleVendorSelect}
+                      options={vendorOptions}
+                      searchPlaceholder="Cari nama vendor / instansi..."
                     />
                   </div>
                   <div className="grid grid-cols-2 gap-4">
@@ -620,11 +660,15 @@ export default function InvoicePage() {
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-bold text-[var(--foreground)] mb-1">Site</label>
+                      <label className="block text-xs font-bold text-[var(--foreground)] mb-1">
+                        Site {isSiteLocked && <span className="text-[10px] font-normal text-amber-600">(Terkunci sesuai vendor)</span>}
+                      </label>
                       <CustomSelect 
                         value={formData.site} 
                         onChange={(val) => setFormData({...formData, site: val})}
-                        options={SITES}
+                        options={siteOptions}
+                        locked={isSiteLocked}
+                        searchPlaceholder="Cari site..."
                       />
                     </div>
                   </div>

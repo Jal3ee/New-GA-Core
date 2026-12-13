@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { ChevronDown, Check, Search, X } from 'lucide-react';
+import { ChevronDown, Check, Search, X, Lock } from 'lucide-react';
 
 /**
  * CustomSelect - Best-in-Class Searchable Dropdown with Keyboard Navigation & Micro-Interactions
@@ -20,6 +20,7 @@ export default function CustomSelect({
   className = '',
   buttonClassName = '',
   disabled = false,
+  locked = false,
   label = null,
   searchable = true,
   searchPlaceholder = 'Ketik untuk mencari...',
@@ -60,7 +61,8 @@ export default function CustomSelect({
     );
   }, [options, searchTerm]);
 
-  const shouldShowSearch = searchable && options.length > 4;
+  const shouldShowSearch = searchable && options.length > 1;
+  const isDisabled = disabled || locked;
 
   // Reset active index when filtered options change
   useEffect(() => {
@@ -148,10 +150,10 @@ export default function CustomSelect({
 
       <button
         type="button"
-        disabled={disabled}
-        onClick={() => !disabled && setIsOpen(!isOpen)}
+        disabled={isDisabled}
+        onClick={() => !isDisabled && setIsOpen(!isOpen)}
         className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-xs rounded-xl border transition-all duration-150 text-left active:scale-[0.99] select-none ${
-          disabled
+          isDisabled
             ? 'bg-[var(--muted)]/50 border-[var(--border)] text-[var(--muted-foreground)] cursor-not-allowed opacity-75'
             : isOpen
             ? 'bg-[var(--card)] border-[#0F5C56] ring-2 ring-[#0F5C56]/20 text-[var(--foreground)] shadow-sm'
@@ -166,11 +168,15 @@ export default function CustomSelect({
         </div>
 
         <div className="flex items-center gap-1 shrink-0 ml-1.5">
-          <ChevronDown
-            className={`w-3.5 h-3.5 text-[var(--muted-foreground)] transition-transform duration-200 ${
-              isOpen ? 'rotate-180 text-[#0F5C56]' : ''
-            }`}
-          />
+          {locked ? (
+            <Lock className="w-3.5 h-3.5 text-amber-600" />
+          ) : (
+            <ChevronDown
+              className={`w-3.5 h-3.5 text-[var(--muted-foreground)] transition-transform duration-200 ${
+                isOpen ? 'rotate-180 text-[#0F5C56]' : ''
+              }`}
+            />
+          )}
         </div>
       </button>
 

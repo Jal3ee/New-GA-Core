@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { toast } from 'sonner';
 import { useAuth } from '../context/AuthContext';
 import { systemOptionsApi } from '../lib/systemOptionsApi';
+import CustomSelect from '../components/ui/CustomSelect';
 import {
   Settings, Plus, Trash2, Edit3, Palette, X, Lock,
   Calendar, Utensils, Truck, MapPin, Tag, Sparkles, RefreshCw, Building2
@@ -261,23 +262,7 @@ export default function SettingsPage() {
             const Icon = g.icon || Tag;
             const active = activeGroup === g.key;
             const count = options.filter((o) => o.group_key === g.key).length;
-            if (!isAdmin) {
-    return (
-      <div className="min-h-[65vh] flex items-center justify-center p-6">
-        <div className="max-w-md w-full bg-[var(--card)] border border-rose-500/30 rounded-2xl p-8 text-center space-y-3 shadow-sm">
-          <div className="w-12 h-12 rounded-2xl bg-rose-500/10 text-rose-600 flex items-center justify-center mx-auto">
-            <Lock className="w-6 h-6" />
-          </div>
-          <h2 className="text-lg font-bold text-[var(--foreground)]">Akses Terbatas (Khusus Role Admin)</h2>
-          <p className="text-xs text-[var(--muted-foreground)]">
-            Menu Pengaturan Pilihan & Master Vendor/Site Sistem hanya dapat diakses dan diubah oleh akun dengan role <strong>admin</strong>.
-          </p>
-        </div>
-      </div>
-    );
-  }
-
-  return (
+            return (
               <button
                 key={g.key}
                 onClick={() => handleSelectGroup(g.key)}
@@ -378,23 +363,49 @@ export default function SettingsPage() {
 
               {/* Dynamic Meta Fields (e.g. for Catering Vendor, Transport Vendor) */}
               {Array.isArray(currentGroupMeta.metaFields) &&
-                currentGroupMeta.metaFields.map((mf) => (
-                  <div key={mf.key}>
-                    <label className="block font-bold mb-1">{mf.label}</label>
-                    <input
-                      type="text"
-                      value={form.meta?.[mf.key] || ''}
-                      onChange={(e) =>
-                        setForm({
-                          ...form,
-                          meta: { ...(form.meta || {}), [mf.key]: e.target.value },
-                        })
-                      }
-                      placeholder={mf.placeholder}
-                      className="w-full px-3.5 py-2 bg-[var(--background)] border border-[var(--border)] rounded-xl"
-                    />
-                  </div>
-                ))}
+                currentGroupMeta.metaFields.map((mf) => {
+                  if (mf.key === 'site') {
+                    const dynamicSites = options
+                      .filter((o) => o.group_key === 'site_list' && o.is_active !== false)
+                      .map((o) => ({ value: o.value, label: o.label }));
+                    const siteOpts = dynamicSites.length > 0
+                      ? dynamicSites
+                      : ['LBCT', 'IDMG', 'SPCT'].map((s) => ({ value: s, label: s }));
+                    return (
+                      <div key={mf.key}>
+                        <label className="block font-bold mb-1">{mf.label}</label>
+                        <CustomSelect
+                          value={form.meta?.[mf.key] || ''}
+                          onChange={(val) =>
+                            setForm({
+                              ...form,
+                              meta: { ...(form.meta || {}), [mf.key]: val },
+                            })
+                          }
+                          options={siteOpts}
+                          placeholder="Pilih Site..."
+                        />
+                      </div>
+                    );
+                  }
+                  return (
+                    <div key={mf.key}>
+                      <label className="block font-bold mb-1">{mf.label}</label>
+                      <input
+                        type="text"
+                        value={form.meta?.[mf.key] || ''}
+                        onChange={(e) =>
+                          setForm({
+                            ...form,
+                            meta: { ...(form.meta || {}), [mf.key]: e.target.value },
+                          })
+                        }
+                        placeholder={mf.placeholder}
+                        className="w-full px-3.5 py-2 bg-[var(--background)] border border-[var(--border)] rounded-xl"
+                      />
+                    </div>
+                  );
+                })}
 
               {/* Color Picker */}
               <div className="sm:col-span-2 space-y-2">

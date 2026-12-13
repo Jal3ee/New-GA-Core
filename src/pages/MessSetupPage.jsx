@@ -6,12 +6,24 @@ import { Plus, Edit2, Trash2, X, PlusCircle, Building2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import CustomSelect from '../components/ui/CustomSelect';
 import { useForm, useFieldArray } from 'react-hook-form';
+import { systemOptionsApi } from '../lib/systemOptionsApi';
 
 export default function MessSetupPage() {
   const { showLoading, hideLoading } = useGlobalLoading();
   const [buildings, setBuildings] = useState([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
+  const [siteOptions, setSiteOptions] = useState(['LBCT', 'IDMG', 'SPCT']);
+
+  useEffect(() => {
+    let active = true;
+    systemOptionsApi.getOptions({ group: 'site_list' }).then((res) => {
+      if (active && res?.ok && Array.isArray(res.data) && res.data.length > 0) {
+        setSiteOptions(res.data.map((s) => s.value));
+      }
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []);
 
   const { register, control, handleSubmit, reset, watch, setValue } = useForm({
     defaultValues: {
@@ -242,11 +254,8 @@ export default function MessSetupPage() {
                     <CustomSelect
                       value={currentSite}
                       onChange={(val) => setValue('site', val)}
-                      options={[
-                        { value: 'LBCT', label: 'LBCT' },
-                        { value: 'IDMG', label: 'IDMG' },
-                        { value: 'SPCT', label: 'SPCT' }
-                      ]}
+                      options={siteOptions.map((s) => ({ value: s, label: s }))}
+                      searchPlaceholder="Cari site..."
                     />
                   </div>
                   <div className="space-y-2">
