@@ -15,12 +15,12 @@ const tracking = (input, validate = true) => {
   return Object.fromEntries(stages.filter(key => Object.hasOwn(result, key)).map(key => [key, validate ? date(result[key]) : day(result[key])]));
 };
 export function invoiceDTO(row) {
-  return { ...row, vendor: row.vendor_name, nilai: Number(row.amount), status_pembayaran: /^(paid|dicairkan)$/i.test(row.status) ? 'PAID' : 'OPEN', ...tracking(row.tracking_stages, false), periode_start: day(row.periode_start), periode_end: day(row.periode_end), tgl_berkas: day(row.tgl_berkas), invoice_date: day(row.invoice_date), due_date: day(row.due_date) };
+  return { ...row, vendor: row.vendor_name, nilai: Number(row.amount), qty: Number(row.qty || 0), qty_unit: row.qty_unit || '', pbjt_amount: Number(row.pbjt_amount || 0), status_pembayaran: /^(paid|dicairkan)$/i.test(row.status) ? 'PAID' : 'OPEN', ...tracking(row.tracking_stages, false), periode_start: day(row.periode_start), periode_end: day(row.periode_end), tgl_berkas: day(row.tgl_berkas), invoice_date: day(row.invoice_date), due_date: day(row.due_date) };
 }
 
 export function createInvoiceService(query) {
   let ready;
-  const ensure = () => ready ||= query(`ALTER TABLE invoices ADD COLUMN IF NOT EXISTS periode_start DATE, ADD COLUMN IF NOT EXISTS periode_end DATE, ADD COLUMN IF NOT EXISTS tgl_berkas DATE`).catch(error => { ready = null; throw error; });
+  const ensure = () => ready ||= query(`ALTER TABLE invoices ADD COLUMN IF NOT EXISTS periode_start DATE, ADD COLUMN IF NOT EXISTS periode_end DATE, ADD COLUMN IF NOT EXISTS tgl_berkas DATE, ADD COLUMN IF NOT EXISTS qty NUMERIC DEFAULT 0, ADD COLUMN IF NOT EXISTS qty_unit VARCHAR(20) DEFAULT '', ADD COLUMN IF NOT EXISTS pbjt_amount NUMERIC DEFAULT 0`).catch(error => { ready = null; throw error; });
   return {
     async list() { await ensure(); return (await query('SELECT * FROM invoices ORDER BY created_at DESC')).rows.map(invoiceDTO); },
     async create(input) {
@@ -36,10 +36,14 @@ export function createInvoiceService(query) {
       const fileUrl = input.file_url ?? input.fileUrl ?? null;
       if (input.fileData && !fileUrl) throw new InvoiceInputError('Lampiran belum diunggah. Refresh halaman lalu unggah kembali berkas invoice.');
       const dates = tracking({ ...tracking(input.tracking_stages), ...Object.fromEntries(stages.filter(key => Object.hasOwn(input, key)).map(key => [key, input[key]])) });
-      const values = [invoiceNumber, vendor.trim(), input.category || 'General', input.period || (start && end ? `${start} - ${end}` : null), input.site || 'ALL', amount, input.status || String(input.status_pembayaran || 'OPEN').toUpperCase(), date(input.due_date || input.dueDate), date(input.invoice_date || input.invoiceDate), fileUrl, input.file_size_bytes ?? input.fileSizeBytes ?? 0, input.file_name || input.fileName || null, input.notes || null, start, end, submitted, JSON.stringify(dates)];
+      const qtyNum = Number(input.qty || 0);
+      const qtyVal = Number.isFinite(qtyNum) && qtyNum >= 0 ? qtyNum : 0;
+      const pbjtNum = Number(input.pbjt_amount ?? input.pbjtAmount ?? 0);
+      const pbjtVal = Number.isFinite(pbjtNum) && pbjtNum >= 0 ? pbjtNum : 0;
+      const values = [invoiceNumber, vendor.trim(), input.category || 'Umum', input.period || (start && end ? `${start} - ${end}` : null), input.site || 'ALL', amount, input.status || String(input.status_pembayaran || 'OPEN').toUpperCase(), date(input.due_date || input.dueDate), date(input.invoice_date || input.invoiceDate), fileUrl, input.file_size_bytes ?? input.fileSizeBytes ?? 0, input.file_name || input.fileName || null, input.notes || null, start, end, submitted, JSON.stringify(dates), qtyVal, String(input.qty_unit || input.qtyUnit || ''), pbjtVal];
       await ensure();
-      const result = await query(`INSERT INTO invoices (invoice_number,vendor_name,category,period,site,amount,status,due_date,invoice_date,file_url,file_size_bytes,file_name,notes,periode_start,periode_end,tgl_berkas,tracking_stages)
-        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) ON CONFLICT (invoice_number) DO NOTHING RETURNING *`, values);
+      const result = await query(`INSERT INTO invoices (invoice_number,vendor_name,category,period,site,amount,status,due_date,invoice_date,file_url,file_size_bytes,file_name,notes,periode_start,periode_end,tgl_berkas,tracking_stages,qty,qty_unit,pbjt_amount)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20) ON CONFLICT (invoice_number) DO NOTHING RETURNING *`, values);
       if (!result.rows.length) throw new InvoiceInputError('Nomor invoice sudah digunakan. Invoice yang sudah ada tidak ditimpa.', 409);
       return invoiceDTO(result.rows[0]);
     },

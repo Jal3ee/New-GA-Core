@@ -3,22 +3,47 @@ import { api as gasClient } from '../../lib/gasClient';
 import { useGlobalLoading } from '../../context/LoadingContext';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
-import { Activity, Clock, FileText, DollarSign, ArrowRight, BarChart3, AlertCircle, Building2, Store } from 'lucide-react';
+import { Activity, Clock, FileText, DollarSign, ArrowRight, BarChart3, AlertCircle, Building2, Store, Utensils, Shirt, Flame, Truck, ExternalLink, Calendar } from 'lucide-react';
 import { differenceInHours, subDays } from 'date-fns';
+import CustomSelect from '../../components/ui/CustomSelect';
+import { systemOptionsApi } from '../../lib/systemOptionsApi';
+
+const REKAP_TABS = [
+  { key: 'Catering', label: 'Catering', icon: Utensils, groupKey: 'catering_vendor' },
+  { key: 'Laundry', label: 'Laundry', icon: Shirt, groupKey: 'laundry_vendor' },
+  { key: 'Gas & Galon', label: 'Gas & Galon', icon: Flame, groupKey: 'gas_gallon_vendor' },
+  { key: 'Transport', label: 'Transport', icon: Truck, groupKey: 'transport_vendor' },
+];
+
+const MONTH_NAMES = [
+  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+];
 
 export default function InvoiceDashboardPage() {
   const [invoices, setInvoices] = useState([]);
+  const [sysOptions, setSysOptions] = useState([]);
+  const [rekapTab, setRekapTab] = useState('Catering');
+  const [rekapYear, setRekapYear] = useState(String(new Date().getFullYear()));
+  const [rekapSite, setRekapSite] = useState('ALL');
+  const [rekapVendor, setRekapVendor] = useState('ALL');
   const { showLoading, hideLoading } = useGlobalLoading();
 
   useEffect(() => {
     const fetchInvoices = async () => {
       showLoading();
       try {
-        const res = await gasClient.getInvoices();
-        if (res.ok) {
-          setInvoices(res.data || []);
-        } else {
-          toast.error(res.message || 'Gagal memuat data');
+        const [invRes, optRes] = await Promise.allSettled([
+          gasClient.getInvoices(),
+          systemOptionsApi.getOptions()
+        ]);
+        if (invRes.status === 'fulfilled' && invRes.value?.ok) {
+          setInvoices(invRes.value.data || []);
+        } else if (invRes.status === 'fulfilled') {
+          toast.error(invRes.value?.message || 'Gagal memuat data');
+        }
+        if (optRes.status === 'fulfilled' && optRes.value?.ok) {
+          setSysOptions(optRes.value.data || []);
         }
       } catch (e) {
         toast.error('Terjadi kesalahan jaringan');
@@ -175,19 +200,137 @@ export default function InvoiceDashboardPage() {
     };
   }, [invoices]);
 
+  // Classify an invoice into Catering / Laundry / Gas & Galon / Transport / Umum
+  const inferInvoiceCategory = (inv) => {
+    const explicit = String(inv.category || '').trim().toLowerCase();
+    if (explicit === 'catering') return 'Catering';
+    if (explicit === 'laundry') return 'Laundry';
+    if (explicit === 'gas & galon' || explicit === 'gas_galon') return 'Gas & Galon';
+    if (explicit === 'transport') return 'Transport';
+
+    const vName = String(inv.vendor || inv.vendor_name || '').trim().toLowerCase();
+    const matchedOpt = sysOptions.find(
+      (o) => String(o.label || '').toLowerCase() === vName || String(o.value || '').toLowerCase() === vName
+    );
+    if (matchedOpt) {
+      if (matchedOpt.group_key === 'catering_vendor' || matchedOpt.meta?.vendor_category === 'catering') return 'Catering';
+      if (matchedOpt.group_key === 'laundry_vendor' || matchedOpt.meta?.vendor_category === 'laundry') return 'Laundry';
+      if (matchedOpt.group_key === 'gas_gallon_vendor' || matchedOpt.meta?.vendor_category === 'gas_galon') return 'Gas & Galon';
+      if (matchedOpt.group_key === 'transport_vendor' || matchedOpt.meta?.vendor_category === 'transport') return 'Transport';
+    }
+    if (/(gas\s*&?\s*galon)/i.test(vName)) return 'Gas & Galon';
+    if (/(laundry)/i.test(vName)) return 'Laundry';
+    if (/(gemoy|moms ainun|sandaga|catering)/i.test(vName)) return 'Catering';
+    if (/(trans duta|akbar makmur|serasi auto|trac|tdk|amp)/i.test(vName)) return 'Transport';
+    return 'Umum';
+  };
+
+  const rekapSiteOptions = useMemo(() => {
+    const sites = sysOptions
+      .filter((o) => o.group_key === 'site_list' && o.is_active !== false)
+      .map((o) => ({ value: o.value, label: o.label }));
+    const base = sites.length > 0 ? sites : ['LBCT', 'IDMG', 'SPCT'].map((s) => ({ value: s, label: s }));
+    return [{ value: 'ALL', label: 'Semua Site' }, ...base];
+  }, [sysOptions]);
+
+  const rekapYearOptions = useMemo(() => {
+    const currentY = new Date().getFullYear();
+    const years = new Set([currentY - 1, currentY, currentY + 1]);
+    invoices.forEach((inv) => {
+      const d = parseDate(inv.periode_start || inv.tgl_berkas || inv.invoice_date || inv.created_at);
+      if (d) years.add(d.getFullYear());
+    });
+    return Array.from(years)
+      .sort((a, b) => b - a)
+      .map((y) => ({ value: String(y), label: String(y) }));
+  }, [invoices]);
+
+  const rekapVendorOptions = useMemo(() => {
+    const activeTabObj = REKAP_TABS.find((t) => t.key === rekapTab);
+    const map = new Map();
+    sysOptions
+      .filter((o) => o.group_key === activeTabObj?.groupKey && o.is_active !== false)
+      .forEach((o) => {
+        if (rekapSite === 'ALL' || !o.meta?.site || String(o.meta.site).toUpperCase() === rekapSite.toUpperCase()) {
+          map.set(o.label.toLowerCase(), { value: o.label, label: o.label });
+        }
+      });
+    invoices.forEach((inv) => {
+      if (inferInvoiceCategory(inv) !== rekapTab) return;
+      if (rekapSite !== 'ALL' && String(inv.site || '').toUpperCase() !== rekapSite.toUpperCase()) return;
+      const v = String(inv.vendor || inv.vendor_name || '').trim();
+      if (v && !map.has(v.toLowerCase())) {
+        map.set(v.toLowerCase(), { value: v, label: v });
+      }
+    });
+    return [{ value: 'ALL', label: 'Semua Vendor' }, ...Array.from(map.values())];
+  }, [sysOptions, invoices, rekapTab, rekapSite]);
+
+  const rekapRows = useMemo(() => {
+    const yearNum = Number(rekapYear) || new Date().getFullYear();
+    const filtered = invoices.filter((inv) => {
+      if (inferInvoiceCategory(inv) !== rekapTab) return false;
+      if (rekapSite !== 'ALL' && String(inv.site || '').toUpperCase() !== rekapSite.toUpperCase()) return false;
+      if (rekapVendor !== 'ALL' && String(inv.vendor || inv.vendor_name || '').toLowerCase() !== rekapVendor.toLowerCase()) return false;
+      const d = parseDate(inv.periode_start || inv.tgl_berkas || inv.invoice_date || inv.created_at);
+      if (!d || d.getFullYear() !== yearNum) return false;
+      return true;
+    });
+
+    const rows = [];
+    let totalQty = 0;
+    let totalNominal = 0;
+    let totalPbjt = 0;
+
+    MONTH_NAMES.forEach((monthName, mIdx) => {
+      const monthInvs = filtered.filter((inv) => {
+        const d = parseDate(inv.periode_start || inv.tgl_berkas || inv.invoice_date || inv.created_at);
+        return d && d.getMonth() === mIdx;
+      });
+      if (monthInvs.length === 0) {
+        rows.push({
+          key: `empty-${mIdx}`,
+          monthLabel: `${monthName} ${yearNum}`,
+          empty: true,
+        });
+      } else {
+        monthInvs.forEach((inv, idx) => {
+          const nominal = parseNilai(inv.nilai ?? inv.amount);
+          const qty = Number(inv.qty || 0);
+          const pbjt = Number(inv.pbjt_amount || 0);
+          totalQty += qty;
+          totalNominal += nominal;
+          totalPbjt += pbjt;
+          const periodLabel = inv.periode_start && inv.periode_end
+            ? `${inv.periode_start} s/d ${inv.periode_end}`
+            : (inv.period || inv.tgl_berkas || '-');
+          rows.push({
+            key: `inv-${inv.id || mIdx}-${idx}`,
+            monthLabel: `${monthName} ${yearNum}`,
+            periodLabel,
+            vendor: inv.vendor || inv.vendor_name || '-',
+            site: inv.site || '-',
+            qty,
+            nominal,
+            pbjt,
+            file_url: inv.file_url || '',
+            file_name: inv.file_name || 'Buka File',
+            empty: false,
+          });
+        });
+      }
+    });
+
+    return { rows, totalQty, totalNominal, totalPbjt };
+  }, [invoices, rekapTab, rekapYear, rekapSite, rekapVendor, sysOptions]);
+
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-[var(--foreground)] tracking-tight font-display">Dashboard Invoices</h1>
-          <p className="text-sm text-[var(--muted-foreground)] mt-1">Analitik lead time dan nilai tagihan dokumen</p>
+          <p className="text-sm text-[var(--muted-foreground)] mt-1">Analitik lead time, nilai tagihan, dan rekap invoice per kategori</p>
         </div>
-        {invoices.length === 0 && (
-          <div className="bg-slate-50 border border-slate-200 text-slate-600 px-4 py-2 rounded-lg text-sm font-medium flex items-center">
-            <AlertCircle className="w-4 h-4 mr-2 text-slate-400" />
-            Belum ada data invoice di database spreadsheet
-          </div>
-        )}
       </div>
 
       {/* Top Metrics Cards */}
@@ -322,6 +465,154 @@ export default function InvoiceDashboardPage() {
           </div>
         </motion.div>
 
+      </div>
+
+      {/* Rekap Invoice per Kategori */}
+      <div className="bg-[var(--card)] p-6 rounded-2xl border border-[var(--border)] shadow-sm space-y-5">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[var(--border)] pb-4">
+          <div>
+            <h2 className="text-lg font-bold text-[var(--foreground)] font-display">Rekap Invoice</h2>
+            <p className="text-xs text-[var(--muted-foreground)]">Rekap tagihan tahunan per kategori layanan</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {REKAP_TABS.map((tab) => {
+              const Icon = tab.icon;
+              const active = rekapTab === tab.key;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => {
+                    setRekapTab(tab.key);
+                    setRekapVendor('ALL');
+                  }}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border transition-all ${
+                    active
+                      ? 'bg-[var(--primary)] text-white border-[var(--primary)] shadow-xs'
+                      : 'bg-[var(--background)] text-[var(--foreground)] border-[var(--border)] hover:bg-[var(--muted)]'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Filters: Tahun, Site, Vendor */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label className="block text-xs font-semibold text-[var(--muted-foreground)] mb-1">Tahun</label>
+            <CustomSelect
+              value={rekapYear}
+              onChange={setRekapYear}
+              options={rekapYearOptions}
+              icon={Calendar}
+              searchPlaceholder="Cari tahun..."
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-[var(--muted-foreground)] mb-1">Site</label>
+            <CustomSelect
+              value={rekapSite}
+              onChange={(val) => {
+                setRekapSite(val);
+                setRekapVendor('ALL');
+              }}
+              options={rekapSiteOptions}
+              searchPlaceholder="Cari site..."
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-[var(--muted-foreground)] mb-1">Vendor</label>
+            <CustomSelect
+              value={rekapVendor}
+              onChange={setRekapVendor}
+              options={rekapVendorOptions}
+              searchPlaceholder="Cari vendor..."
+            />
+          </div>
+        </div>
+
+        {/* Rekap Table */}
+        <div className="overflow-x-auto border border-[var(--border)] rounded-xl">
+          <table className="w-full text-xs text-left">
+            <thead className="bg-[var(--muted)]/50 text-[var(--muted-foreground)] font-bold uppercase tracking-wider border-b border-[var(--border)]">
+              <tr>
+                <th className="px-4 py-3">Bulan</th>
+                <th className="px-4 py-3">Periode</th>
+                <th className="px-4 py-3">Vendor</th>
+                <th className="px-4 py-3">Site</th>
+                {rekapTab === 'Catering' && <th className="px-4 py-3 text-right">Total QTY</th>}
+                {rekapTab === 'Laundry' && <th className="px-4 py-3 text-right">Total QTY (Kg)</th>}
+                {rekapTab === 'Gas & Galon' && <th className="px-4 py-3 text-right">Total QTY (Pcs)</th>}
+                <th className="px-4 py-3 text-right">
+                  {rekapTab === 'Laundry' || rekapTab === 'Gas & Galon' ? 'Total Nominal' : 'Nominal'}
+                </th>
+                {rekapTab === 'Catering' && <th className="px-4 py-3 text-right">PBJT (10%)</th>}
+                <th className="px-4 py-3 text-center">File Invoice</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--border)]">
+              {rekapRows.rows.map((row) => (
+                <tr key={row.key} className={row.empty ? 'text-[var(--muted-foreground)]/60 bg-[var(--background)]/40' : 'hover:bg-[var(--muted)]/20'}>
+                  <td className="px-4 py-2.5 font-semibold whitespace-nowrap">{row.monthLabel}</td>
+                  <td className="px-4 py-2.5 whitespace-nowrap">{row.empty ? '—' : row.periodLabel}</td>
+                  <td className="px-4 py-2.5">{row.empty ? '—' : row.vendor}</td>
+                  <td className="px-4 py-2.5 whitespace-nowrap">{row.empty ? '—' : row.site}</td>
+                  {['Catering', 'Laundry', 'Gas & Galon'].includes(rekapTab) && (
+                    <td className="px-4 py-2.5 text-right font-mono">
+                      {row.empty ? '—' : row.qty.toLocaleString('id-ID')}
+                    </td>
+                  )}
+                  <td className="px-4 py-2.5 text-right font-mono font-semibold">
+                    {row.empty ? '—' : formatCurrency(row.nominal)}
+                  </td>
+                  {rekapTab === 'Catering' && (
+                    <td className="px-4 py-2.5 text-right font-mono">
+                      {row.empty ? '—' : formatCurrency(row.pbjt)}
+                    </td>
+                  )}
+                  <td className="px-4 py-2.5 text-center whitespace-nowrap">
+                    {!row.empty && row.file_url ? (
+                      <a
+                        href={row.file_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--primary)]/10 text-[var(--primary)] hover:bg-[var(--primary)]/20 font-semibold transition-colors"
+                      >
+                        <ExternalLink className="w-3 h-3" />
+                        Buka File
+                      </a>
+                    ) : (
+                      <span className="text-[var(--muted-foreground)]">—</span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot className="bg-[var(--muted)]/40 font-bold border-t-2 border-[var(--border)]">
+              <tr>
+                <td colSpan={4} className="px-4 py-3 text-right">Total ({rekapYear})</td>
+                {['Catering', 'Laundry', 'Gas & Galon'].includes(rekapTab) && (
+                  <td className="px-4 py-3 text-right font-mono">
+                    {rekapRows.totalQty.toLocaleString('id-ID')}
+                  </td>
+                )}
+                <td className="px-4 py-3 text-right font-mono text-[var(--primary)]">
+                  {formatCurrency(rekapRows.totalNominal)}
+                </td>
+                {rekapTab === 'Catering' && (
+                  <td className="px-4 py-3 text-right font-mono text-[var(--primary)]">
+                    {formatCurrency(rekapRows.totalPbjt)}
+                  </td>
+                )}
+                <td className="px-4 py-3" />
+              </tr>
+            </tfoot>
+          </table>
+        </div>
       </div>
 
       {/* Vendors and Sites Grid */}

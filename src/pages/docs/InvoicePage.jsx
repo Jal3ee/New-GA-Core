@@ -34,42 +34,57 @@ export default function InvoicePage() {
   const { showLoading, hideLoading } = useLoading();
 
   const VENDORS = [
-    { label: 'Gemoy', value: 'Gemoy' },
-    { label: 'Moms Ainun', value: 'Moms Ainun' },
-    { label: 'Medali Mart', value: 'Medali Mart' },
-    { label: 'Berkah Laundry', value: 'Berkah Laundry' },
-    { label: 'Sandaga', value: 'Sandaga' },
-    { label: 'Ila Miawa', value: 'Ila Miawa' },
-    { label: 'Manggala Raya Catering', value: 'Manggala Raya Catering' },
-    { label: 'Manggala Raya gas & galon', value: 'Manggala Raya gas & galon' },
-    { label: 'Salsa Laundry', value: 'Salsa Laundry' },
-    { label: 'Yuli Supplier', value: 'Yuli Supplier' },
-    { label: 'CV. Barito Kuala', value: 'CV. Barito Kuala' },
-    { label: 'Amanah Hilla', value: 'Amanah Hilla' },
-    { label: 'Achmad Riduan Syah (Ketua DPRD Tapin)', value: 'Achmad Riduan Syah (Ketua DPRD Tapin)' },
-    { label: 'Adi Fakhrudin', value: 'Adi Fakhrudin' },
-    { label: 'Ardiansyah (Haji Untui)', value: 'Ardiansyah (Haji Untui)' },
-    { label: 'Bumdes Munggu Talu', value: 'Bumdes Munggu Talu' },
-    { label: 'CV Akbar Makmur Perkasa', value: 'CV Akbar Makmur Perkasa' },
-    { label: 'CV Batu Cemerlang Sinergi', value: 'CV Batu Cemerlang Sinergi' },
-    { label: 'CV Karya Sejati', value: 'CV Karya Sejati' },
-    { label: 'CV Mitra Elvan Mandiri', value: 'CV Mitra Elvan Mandiri' },
-    { label: 'Danrem 101 Banjarmasin (CV Sena)', value: 'Danrem 101 Banjarmasin (CV Sena)' },
-    { label: 'Danrem 101 Banjarmasin (Rudi Puruwito)', value: 'Danrem 101 Banjarmasin (Rudi Puruwito)' },
-    { label: 'Erick Frendiz', value: 'Erick Frendiz' },
-    { label: 'Kades Kaliring', value: 'Kades Kaliring' },
-    { label: 'Kompol Rokhim', value: 'Kompol Rokhim' },
-    { label: 'M Ispahan Noor (Pembekal Kambang Habang)', value: 'M Ispahan Noor (Pembekal Kambang Habang)' },
-    { label: 'Mulyadi', value: 'Mulyadi' },
-    { label: 'PT Borneo Sarana Margasana', value: 'PT Borneo Sarana Margasana' },
-    { label: 'PT Trans Duta Kalimantan', value: 'PT Trans Duta Kalimantan' },
-    { label: 'Sujitno', value: 'Sujitno' },
-    { label: 'Matawi', value: 'Matawi' },
-    { label: 'Bumdes Rumintin', value: 'Bumdes Rumintin' },
-    { label: 'Maharani Asih', value: 'Maharani Asih' },
-    { label: 'PT Serasi Auto Raya (TRAC)', value: 'PT Serasi Auto Raya (TRAC)' },
-    { label: 'Dishut', value: 'Dishut' }
+    { label: 'Gemoy', value: 'Gemoy', category: 'Catering' },
+    { label: 'Moms Ainun', value: 'Moms Ainun', category: 'Catering', site: 'IDMG' },
+    { label: 'Medali Mart', value: 'Medali Mart', category: 'Umum' },
+    { label: 'Berkah Laundry', value: 'Berkah Laundry', category: 'Laundry', site: 'LBCT' },
+    { label: 'Sandaga', value: 'Sandaga', category: 'Catering', site: 'SPCT' },
+    { label: 'Ila Miawa', value: 'Ila Miawa', category: 'Umum' },
+    { label: 'Manggala Raya Catering', value: 'Manggala Raya Catering', category: 'Catering', site: 'LBCT' },
+    { label: 'Manggala Raya gas & galon', value: 'Manggala Raya gas & galon', category: 'Gas & Galon', site: 'LBCT' },
+    { label: 'Salsa Laundry', value: 'Salsa Laundry', category: 'Laundry', site: 'IDMG' },
+    { label: 'Yuli Supplier', value: 'Yuli Supplier', category: 'Umum' },
+    { label: 'CV. Barito Kuala', value: 'CV. Barito Kuala', category: 'Umum' },
+    { label: 'Amanah Hilla', value: 'Amanah Hilla', category: 'Umum' },
+    { label: 'Achmad Riduan Syah (Ketua DPRD Tapin)', value: 'Achmad Riduan Syah (Ketua DPRD Tapin)', category: 'Umum' },
+    { label: 'Adi Fakhrudin', value: 'Adi Fakhrudin', category: 'Umum' },
+    { label: 'Ardiansyah (Haji Untui)', value: 'Ardiansyah (Haji Untui)', category: 'Umum' },
+    { label: 'Bumdes Munggu Talu', value: 'Bumdes Munggu Talu', category: 'Umum' },
+    { label: 'CV Akbar Makmur Perkasa', value: 'CV Akbar Makmur Perkasa', category: 'Transport' },
+    { label: 'CV Batu Cemerlang Sinergi', value: 'CV Batu Cemerlang Sinergi', category: 'Umum' },
+    { label: 'CV Karya Sejati', value: 'CV Karya Sejati', category: 'Umum' },
+    { label: 'CV Mitra Elvan Mandiri', value: 'CV Mitra Elvan Mandiri', category: 'Umum' },
+    { label: 'Danrem 101 Banjarmasin (CV Sena)', value: 'Danrem 101 Banjarmasin (CV Sena)', category: 'Umum' },
+    { label: 'Danrem 101 Banjarmasin (Rudi Puruwito)', value: 'Danrem 101 Banjarmasin (Rudi Puruwito)', category: 'Umum' },
+    { label: 'Erick Frendiz', value: 'Erick Frendiz', category: 'Umum' },
+    { label: 'Kades Kaliring', value: 'Kades Kaliring', category: 'Umum' },
+    { label: 'Kompol Rokhim', value: 'Kompol Rokhim', category: 'Umum' },
+    { label: 'M Ispahan Noor (Pembekal Kambang Habang)', value: 'M Ispahan Noor (Pembekal Kambang Habang)', category: 'Umum' },
+    { label: 'Mulyadi', value: 'Mulyadi', category: 'Umum' },
+    { label: 'PT Borneo Sarana Margasana', value: 'PT Borneo Sarana Margasana', category: 'Umum' },
+    { label: 'PT Trans Duta Kalimantan', value: 'PT Trans Duta Kalimantan', category: 'Transport' },
+    { label: 'Sujitno', value: 'Sujitno', category: 'Umum' },
+    { label: 'Matawi', value: 'Matawi', category: 'Umum' },
+    { label: 'Bumdes Rumintin', value: 'Bumdes Rumintin', category: 'Umum' },
+    { label: 'Maharani Asih', value: 'Maharani Asih', category: 'Umum' },
+    { label: 'PT Serasi Auto Raya (TRAC)', value: 'PT Serasi Auto Raya (TRAC)', category: 'Transport' },
+    { label: 'Dishut', value: 'Dishut', category: 'Umum' }
   ];
+
+  const INVOICE_CATEGORIES = [
+    { label: 'Catering', value: 'Catering' },
+    { label: 'Laundry', value: 'Laundry' },
+    { label: 'Gas & Galon', value: 'Gas & Galon' },
+    { label: 'Transport', value: 'Transport' },
+    { label: 'Umum', value: 'Umum' }
+  ];
+
+  const getQtyUnitByCategory = (cat) => {
+    if (cat === 'Catering') return 'Pax';
+    if (cat === 'Laundry') return 'Kg';
+    if (cat === 'Gas & Galon') return 'Pcs';
+    return '';
+  };
 
   const SITES = [
     { label: 'LBCT', value: 'LBCT' },
@@ -79,8 +94,12 @@ export default function InvoicePage() {
 
   const [formData, setFormData] = useState({
     vendor: 'Gemoy',
+    category: 'Catering',
     site: 'LBCT',
     nilai: '',
+    qty: '',
+    qty_unit: 'Pax',
+    pbjt_amount: '',
     periode_start: '',
     periode_end: '',
     tgl_berkas: '',
@@ -145,19 +164,28 @@ export default function InvoicePage() {
 
   const handleVendorSelect = (val) => {
     const matched = vendorOptions.find((v) => v.value === val || v.label === val);
+    const nextCat = matched?.category || formData.category || 'Umum';
     setFormData((prev) => ({
       ...prev,
       vendor: val,
+      category: nextCat,
+      qty_unit: getQtyUnitByCategory(nextCat),
+      pbjt_amount: nextCat === 'Catering' ? String(Math.round(Number(prev.nilai || 0) * 0.1)) : '',
       site: matched?.site ? matched.site : prev.site
     }));
   };
 
   const openModal = () => {
     const firstVendor = vendorOptions[0];
+    const firstCat = firstVendor?.category || 'Catering';
     setFormData({
       vendor: firstVendor?.value || 'Gemoy',
+      category: firstCat,
       site: firstVendor?.site || siteOptions[0]?.value || 'LBCT',
       nilai: '',
+      qty: '',
+      qty_unit: getQtyUnitByCategory(firstCat),
+      pbjt_amount: '',
       periode_start: '',
       periode_end: '',
       tgl_berkas: '',
@@ -245,8 +273,14 @@ export default function InvoicePage() {
     try {
       let payload = { 
         vendor: formData.vendor,
+        category: formData.category || 'Umum',
         site: formData.site,
         nilai: formData.nilai,
+        qty: formData.qty ? Number(formData.qty) : 0,
+        qty_unit: formData.qty_unit || getQtyUnitByCategory(formData.category),
+        pbjt_amount: formData.category === 'Catering'
+          ? (formData.pbjt_amount !== '' ? Number(formData.pbjt_amount) : Math.round(Number(formData.nilai || 0) * 0.1))
+          : 0,
         periode_start: formData.periode_start,
         periode_end: formData.periode_end,
         tgl_berkas: formData.tgl_berkas,
@@ -646,23 +680,46 @@ export default function InvoicePage() {
 
               <div className="p-6 overflow-y-auto max-h-[70vh]">
                 <form id="invForm" onSubmit={handleSubmit} className="space-y-5">
-                  <div>
-                    <label className="block text-xs font-bold text-[var(--foreground)] mb-1">Pilih Vendor *</label>
-                    <CustomSelect 
-                      value={formData.vendor} 
-                      onChange={handleVendorSelect}
-                      options={vendorOptions}
-                      searchPlaceholder="Cari nama vendor / instansi..."
-                    />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-bold text-[var(--foreground)] mb-1">Pilih Vendor *</label>
+                      <CustomSelect 
+                        value={formData.vendor} 
+                        onChange={handleVendorSelect}
+                        options={vendorOptions}
+                        searchPlaceholder="Cari nama vendor / instansi..."
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-[var(--foreground)] mb-1">Kategori</label>
+                      <CustomSelect
+                        value={formData.category}
+                        onChange={(val) => setFormData((prev) => ({
+                          ...prev,
+                          category: val,
+                          qty_unit: getQtyUnitByCategory(val),
+                          pbjt_amount: val === 'Catering' ? String(Math.round(Number(prev.nilai || 0) * 0.1)) : ''
+                        }))}
+                        options={INVOICE_CATEGORIES}
+                        locked={Boolean(selectedVendorObj?.category && selectedVendorObj.category !== 'Umum')}
+                      />
+                    </div>
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-bold text-[var(--foreground)] mb-1">Nilai (Rp)</label>
+                      <label className="block text-xs font-bold text-[var(--foreground)] mb-1">Nilai / Nominal (Rp) *</label>
                       <input 
                         type="text" 
                         required 
                         value={formData.nilai ? 'Rp ' + Number(formData.nilai).toLocaleString('id-ID') : ''} 
-                        onChange={(e) => setFormData({...formData, nilai: e.target.value.replace(/\D/g, '')})} 
+                        onChange={(e) => {
+                          const raw = e.target.value.replace(/\D/g, '');
+                          setFormData((prev) => ({
+                            ...prev,
+                            nilai: raw,
+                            pbjt_amount: prev.category === 'Catering' && raw ? String(Math.round(Number(raw) * 0.1)) : ''
+                          }));
+                        }} 
                         className="w-full px-3 py-2 border border-[var(--border)] rounded-lg bg-[var(--background)] focus:ring-2 focus:ring-[var(--ring)] outline-none text-sm font-mono" 
                         placeholder="Rp 0" 
                       />
@@ -678,6 +735,37 @@ export default function InvoicePage() {
                       />
                     </div>
                   </div>
+                  {['Catering', 'Laundry', 'Gas & Galon'].includes(formData.category) && (
+                    <div className={`grid ${formData.category === 'Catering' ? 'grid-cols-2' : 'grid-cols-1'} gap-4`}>
+                      <div>
+                        <label className="block text-xs font-bold text-[var(--foreground)] mb-1">
+                          Total QTY {formData.category === 'Laundry' ? '(Kg)' : formData.category === 'Gas & Galon' ? '(Pcs)' : '(Pax)'} *
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          step="any"
+                          required
+                          value={formData.qty}
+                          onChange={(e) => setFormData({ ...formData, qty: e.target.value })}
+                          className="w-full px-3 py-2 border border-[var(--border)] rounded-lg bg-[var(--background)] focus:ring-2 focus:ring-[var(--ring)] outline-none text-sm font-mono"
+                          placeholder="0"
+                        />
+                      </div>
+                      {formData.category === 'Catering' && (
+                        <div>
+                          <label className="block text-xs font-bold text-[var(--foreground)] mb-1">PBJT (10%)</label>
+                          <input
+                            type="text"
+                            value={formData.pbjt_amount ? 'Rp ' + Number(formData.pbjt_amount).toLocaleString('id-ID') : ''}
+                            onChange={(e) => setFormData({ ...formData, pbjt_amount: e.target.value.replace(/\D/g, '') })}
+                            className="w-full px-3 py-2 border border-[var(--border)] rounded-lg bg-[var(--background)] focus:ring-2 focus:ring-[var(--ring)] outline-none text-sm font-mono"
+                            placeholder="Otomatis 10%"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  )}
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <label className="block text-xs font-bold text-[var(--foreground)] mb-1">Periode Awal</label>
