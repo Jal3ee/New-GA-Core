@@ -486,7 +486,7 @@ export default function InvoiceDashboardPage() {
             <h2 className="text-lg font-bold text-[var(--foreground)] font-display">Rekap Invoice</h2>
             <p className="text-xs text-[var(--muted-foreground)]">Rekap tagihan tahunan per kategori layanan</p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="inline-flex flex-wrap bg-[var(--muted)] p-1 rounded-full border border-[var(--border)]">
             {REKAP_TABS.map((tab) => {
               const Icon = tab.icon;
               const active = rekapTab === tab.key;
@@ -497,10 +497,10 @@ export default function InvoiceDashboardPage() {
                   onClick={() => {
                     setRekapTab(tab.key);
                   }}
-                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border transition-all ${
+                  className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold transition-all ${
                     active
-                      ? 'bg-[var(--primary)] text-white border-[var(--primary)] shadow-xs'
-                      : 'bg-[var(--background)] text-[var(--foreground)] border-[var(--border)] hover:bg-[var(--muted)]'
+                      ? 'bg-[var(--card)] text-[var(--foreground)] shadow-sm'
+                      : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
@@ -515,7 +515,7 @@ export default function InvoiceDashboardPage() {
         <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
           <div className="md:col-span-4">
             <label className="block text-xs font-semibold text-[var(--muted-foreground)] mb-1">Site</label>
-            <div className="grid grid-cols-3 gap-1.5">
+            <div className="grid grid-cols-3 bg-[var(--muted)] p-1 rounded-full border border-[var(--border)]">
               {rekapSiteOptions.map((s) => {
                 const active = rekapSite.toUpperCase() === s.value.toUpperCase();
                 return (
@@ -523,10 +523,10 @@ export default function InvoiceDashboardPage() {
                     key={s.value}
                     type="button"
                     onClick={() => setRekapSite(s.value)}
-                    className={`px-3 py-2 rounded-xl text-xs font-bold border transition-all ${
+                    className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all text-center ${
                       active
-                        ? 'bg-[var(--primary)] text-white border-[var(--primary)] shadow-xs'
-                        : 'bg-[var(--background)] text-[var(--foreground)] border-[var(--border)] hover:bg-[var(--muted)]'
+                        ? 'bg-[var(--card)] text-[var(--foreground)] shadow-sm'
+                        : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
                     }`}
                   >
                     {s.label}
