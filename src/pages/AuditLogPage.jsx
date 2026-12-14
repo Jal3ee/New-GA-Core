@@ -76,10 +76,9 @@ export default function AuditLogPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-[var(--border)] pb-4">
         <div>
-          <h1 className="text-2xl font-bold font-display text-[var(--foreground)] tracking-tight flex items-center">
-            <Activity className="w-6 h-6 mr-2 text-[var(--primary)]" />
+          <h1 className="text-2xl font-bold font-display text-[var(--foreground)] tracking-tight">
             System Audit Log
           </h1>
           <p className="text-[var(--muted-foreground)] text-sm mt-1">Pantau seluruh aktivitas modifikasi data pada sistem secara real-time</p>

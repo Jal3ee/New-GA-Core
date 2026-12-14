@@ -140,10 +140,9 @@ export default function MessSetupPage() {
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-[var(--border)] pb-4">
         <div>
-          <h1 className="text-2xl font-bold font-display text-[var(--foreground)] flex items-center">
-            <Building2 className="w-6 h-6 mr-2 text-[var(--primary)]" />
+          <h1 className="text-2xl font-bold font-display text-[var(--foreground)] tracking-tight">
             Master Setup Mess
           </h1>
           <p className="text-sm text-[var(--muted-foreground)] mt-1">

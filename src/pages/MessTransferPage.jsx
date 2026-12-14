@@ -389,10 +389,9 @@ export default function MessTransferPage() {
     <div inert={isSaving} className="h-[calc(100vh-120px)] flex flex-col animate-in fade-in duration-500">
       
       {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 shrink-0">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-[var(--border)] pb-4 mb-6 shrink-0">
         <div>
-          <h1 className="text-2xl font-bold font-display text-[var(--foreground)] flex items-center">
-            <ArrowRightLeft className="w-6 h-6 mr-2 text-[var(--primary)]" />
+          <h1 className="text-2xl font-bold font-display text-[var(--foreground)] tracking-tight">
             Simulasi & Transfer
           </h1>
           <p className="text-sm text-[var(--muted-foreground)] mt-1">

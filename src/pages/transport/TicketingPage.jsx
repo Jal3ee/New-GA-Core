@@ -662,15 +662,10 @@ export default function TicketingPage() {
   return (
     <div className="space-y-6 pb-12">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--border)] pb-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--border)] pb-4">
         <div>
-          <div className="flex items-center space-x-2.5 mb-1">
-            <div className="p-2 rounded-lg bg-[var(--muted)] text-[var(--primary)] border border-[var(--border)]">
-              <Plane className="w-5 h-5" />
-            </div>
-            <h1 className="text-2xl font-bold tracking-tight text-[var(--foreground)]">Ticketing Database</h1>
-          </div>
-          <p className="text-xs text-[var(--muted-foreground)]">
+          <h1 className="text-2xl font-bold font-display tracking-tight text-[var(--foreground)]">Ticketing Database</h1>
+          <p className="text-sm text-[var(--muted-foreground)] mt-1">
             Database dan monitoring operasional tiket perjalanan dinas (Travel & Transport).
           </p>
         </div>

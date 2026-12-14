@@ -650,13 +650,12 @@ export default function ReimbursementPage() {
       {/* -------------------------------------------------------------
           1. MINIMALIST HEADER (Matches Kontrak Page Style)
       ------------------------------------------------------------- */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[var(--border)] pb-5">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[var(--border)] pb-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[var(--foreground)] font-display flex items-center gap-2">
-            <FileText className="w-6 h-6 text-[var(--primary)]" />
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--foreground)] font-display">
             Reimbursement Tiket & Transport
           </h1>
-          <p className="text-sm text-[var(--muted-foreground)] mt-0.5">
+          <p className="text-sm text-[var(--muted-foreground)] mt-1">
             Monitoring pengajuan per periode (cut-off 2x sebulan), verifikasi lampiran, dan pencatatan pencairan Finance.
           </p>
         </div>

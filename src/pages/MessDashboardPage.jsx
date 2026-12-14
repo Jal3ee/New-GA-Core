@@ -462,10 +462,9 @@ export default function MessDashboardPage() {
     <div className="space-y-6 animate-in fade-in duration-500">
       
       {/* Header & Site Selector */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[var(--border)] pb-4">
         <div>
-          <h1 className="text-2xl font-bold font-display text-[var(--foreground)] flex items-center">
-            <Building className="w-6 h-6 mr-2 text-[var(--primary)]" />
+          <h1 className="text-2xl font-bold font-display text-[var(--foreground)] tracking-tight">
             Dashboard Mess
           </h1>
           <p className="text-sm text-[var(--muted-foreground)] mt-1">
@@ -474,7 +473,7 @@ export default function MessDashboardPage() {
         </div>
         
         {/* Pill Site Selector */}
-        <div className="flex p-1 bg-[var(--muted)]/50 rounded-full border border-[var(--border)] relative z-10 w-fit">
+        <div className="inline-flex p-1 bg-[var(--muted)] rounded-full border border-[var(--border)] w-fit">
           {sites.map(s => (
             <button
               key={s}
@@ -483,13 +482,12 @@ export default function MessDashboardPage() {
                 setSelectedBuilding(null);
                 setHistoryBuildingId('ALL');
               }}
-              className={`relative px-6 py-2 text-sm font-bold rounded-full transition-all duration-300 ${
-                site === s ? 'text-white shadow-md' : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--muted)]'
+              className={`px-5 py-1.5 text-xs font-bold rounded-full transition-all ${
+                site === s
+                  ? 'bg-[var(--card)] text-[var(--foreground)] shadow-sm'
+                  : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
               }`}
             >
-              {site === s && (
-                <span className="absolute inset-0 bg-[var(--primary)] rounded-full -z-10 animate-in zoom-in-95 duration-200" />
-              )}
               {s}
             </button>
           ))}
@@ -497,32 +495,32 @@ export default function MessDashboardPage() {
       </div>
 
       {/* Main Tabs: Ringkasan & Gedung vs History Database */}
-      <div className="flex border-b border-[var(--border)] gap-6">
+      <div className="inline-flex items-center bg-[var(--muted)] p-1 rounded-full border border-[var(--border)]">
         <button
           type="button"
           onClick={() => setActiveTab('overview')}
-          className={`pb-3 text-sm font-semibold flex items-center gap-2 border-b-2 transition-all ${
+          className={`px-4 py-1.5 text-xs font-bold rounded-full flex items-center gap-1.5 transition-all ${
             activeTab === 'overview'
-              ? 'border-[var(--primary)] text-[var(--primary)]'
-              : 'border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
+              ? 'bg-[var(--card)] text-[var(--foreground)] shadow-sm'
+              : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
           }`}
         >
-          <Layers className="w-4 h-4" />
+          <Layers className="w-3.5 h-3.5" />
           Ringkasan & Bangunan
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab('history')}
-          className={`pb-3 text-sm font-semibold flex items-center gap-2 border-b-2 transition-all ${
+          className={`px-4 py-1.5 text-xs font-bold rounded-full flex items-center gap-1.5 transition-all ${
             activeTab === 'history'
-              ? 'border-[var(--primary)] text-[var(--primary)]'
-              : 'border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
+              ? 'bg-[var(--card)] text-[var(--foreground)] shadow-sm'
+              : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
           }`}
         >
-          <History className="w-4 h-4" />
+          <History className="w-3.5 h-3.5" />
           Database Riwayat ({site})
-          <span className="ml-1 text-xs px-2 py-0.5 rounded-full bg-[var(--muted)] text-[var(--foreground)] font-mono">
+          <span className="ml-0.5 text-[11px] px-1.5 py-0.2 rounded-full bg-[var(--muted)] text-[var(--foreground)] font-mono">
             {siteStays.length}
           </span>
         </button>

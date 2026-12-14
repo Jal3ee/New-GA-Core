@@ -260,8 +260,7 @@ export default function SettingsPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--border)] pb-4">
         <div>
-          <h1 className="text-2xl font-bold font-display text-[var(--foreground)] flex items-center gap-2.5">
-            <Settings className="w-6 h-6 text-[var(--primary)]" />
+          <h1 className="text-2xl font-bold font-display text-[var(--foreground)] tracking-tight">
             Pengaturan Sistem
           </h1>
           <p className="text-xs text-[var(--muted-foreground)] mt-1">

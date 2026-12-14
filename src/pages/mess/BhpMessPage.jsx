@@ -567,25 +567,23 @@ export default function BhpMessPage() {
               {items.length} SKU Terdaftar
             </span>
           </div>
-          <p className="text-xs text-[var(--muted-foreground)]">Sumber: {BHP_CATALOG_SOURCE.filename} · {BHP_CATALOG_SOURCE.registration} · 17 September 2026</p>
-          <h1 className="text-2xl font-bold font-display text-[var(--foreground)] tracking-tight flex items-center gap-2.5">
-            <Package className="w-6 h-6 text-[#0F5C56]" />
-            Barang Habis Pakai (BHP)
+          <h1 className="text-2xl font-bold font-display text-[var(--foreground)] tracking-tight">
+            BHP Mess
           </h1>
-          <p className="text-xs text-[var(--muted-foreground)] mt-1 max-w-2xl">
-            Pencatatan pemakaian harian, penerimaan suplai multi-item, mutasi stok antar mess, dan estimasi kebutuhan pengadaan 3 site (LBCT, IDMG, SPCT).
+          <p className="text-sm text-[var(--muted-foreground)] mt-1 max-w-2xl">
+            Pencatatan pemakaian harian, penerimaan suplai, mutasi stok antar mess, dan estimasi kebutuhan pengadaan
           </p>
         </div>
 
         {/* Site Switcher & Action CTAs */}
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           {/* Site Filter Pills */}
-          <div className="flex bg-[var(--muted)]/70 p-1 rounded-xl border border-[var(--border)]">
+          <div className="inline-flex bg-[var(--muted)] p-1 rounded-full border border-[var(--border)]">
             <button
               onClick={() => setSelectedSite('ALL')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all active:scale-95 ${
+              className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all ${
                 selectedSite === 'ALL'
-                  ? 'bg-[var(--card)] text-[#0F5C56] shadow-xs'
+                  ? 'bg-[var(--card)] text-[var(--foreground)] shadow-sm'
                   : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
               }`}
             >

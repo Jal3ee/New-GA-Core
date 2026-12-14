@@ -99,10 +99,9 @@ export default function MessMatrixPage() {
     <div className="space-y-6 animate-in fade-in duration-500 h-[calc(100vh-120px)] flex flex-col">
       
       {/* Header & Site Selector */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 shrink-0">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[var(--border)] pb-4 shrink-0">
         <div>
-          <h1 className="text-2xl font-bold font-display text-[var(--foreground)] flex items-center">
-            <CalendarDays className="w-6 h-6 mr-2 text-[var(--primary)]" />
+          <h1 className="text-2xl font-bold font-display text-[var(--foreground)] tracking-tight">
             Matriks Okupansi
           </h1>
           <p className="text-sm text-[var(--muted-foreground)] mt-1">
