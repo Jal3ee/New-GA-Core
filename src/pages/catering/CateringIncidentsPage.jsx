@@ -385,84 +385,59 @@ export default function CateringIncidentsPage() {
 
   return (
     <div className="space-y-6">
-      {/* Module Top Navigation Switcher */}
-      <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
-        <div className="flex items-center gap-2">
-          <Link
-            to="/catering/scoring"
-            className="px-4 py-2 text-sm font-semibold rounded-lg text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--muted)]/50 transition-colors"
-          >
-            Scoring & Food Index
-          </Link>
-          <div className="px-4 py-2 text-sm font-bold rounded-lg bg-[var(--primary)] text-white shadow-xs">
-            Temuan & Tindakan / Sanksi
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <button
-            onClick={syncWithDatabase}
-            disabled={isLoading}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--muted)] text-[var(--foreground)] transition-colors shadow-xs"
-            title="Tarik pembaruan dari spreadsheet"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 text-[var(--primary)] ${isLoading ? 'animate-spin' : ''}`} />
-            <span>Tarik Data</span>
-          </button>
-          <button
-            onClick={handlePushToDatabase}
-            disabled={isLoading}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-[var(--primary)]/30 bg-[var(--primary)]/10 text-[var(--primary)] hover:bg-[var(--primary)]/20 transition-colors shadow-xs"
-            title="Unggah dan simpan data ke Google Sheet tbl_catering_incidents"
-          >
-            <UploadCloud className="w-3.5 h-3.5" />
-            <span>Unggah ke Spreadsheet</span>
-          </button>
-        </div>
-      </div>
-
       {/* Main Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[var(--border)] pb-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[var(--foreground)] font-display flex items-center gap-2">
-            <ShieldAlert className="w-6 h-6 text-rose-600" />
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--foreground)] font-display">
             Laporan Temuan & Tindakan Disiplin Katering
           </h1>
-          <p className="text-sm text-[var(--muted-foreground)] mt-0.5">
-            Log insiden mutu pangan, pemberian sanksi (teguran lisan hingga SP), evaluasi denda, serta monitoring penyelesaian perbaikan vendor.
+          <p className="text-sm text-[var(--muted-foreground)] mt-1">
+            Log insiden mutu pangan, pemberian sanksi, evaluasi denda, dan monitoring penyelesaian perbaikan vendor
           </p>
         </div>
 
-        <button
-          onClick={() => {
-            setFormData({
-              site: 'LBCT',
-              vendor_id: 'VEND-ABS',
-              vendor_name: 'CV ABS',
-              catering_name: 'Catering GAS',
-              incident_date: new Date().toISOString().slice(0, 10),
-              category: 'Higiene & Sanitasi',
-              severity: 'Sedang',
-              reporter_name: '',
-              title: '',
-              description: '',
-              evidence_urls: '',
-              action_type: 'Teguran Lisan',
-              action_details: '',
-              penalty_amount: 0,
-              target_completion_date: '',
-              actual_completion_date: '',
-              action_evidence_urls: '',
-              status: 'Open',
-              verification_notes: ''
-            });
-            setIsCreateModalOpen(true);
-          }}
-          className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-xl bg-[var(--primary)] text-white hover:opacity-90 transition-opacity shadow-sm shrink-0"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Lapor Temuan / Buat Tindakan</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            onClick={syncWithDatabase}
+            disabled={isLoading}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--muted)] text-[var(--foreground)] transition-colors"
+            title="Refresh data"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-[var(--primary)]' : ''}`} />
+            <span>Refresh</span>
+          </button>
+
+          <button
+            onClick={() => {
+              setFormData({
+                site: 'LBCT',
+                vendor_id: 'VEND-ABS',
+                vendor_name: 'CV ABS',
+                catering_name: 'Catering GAS',
+                incident_date: new Date().toISOString().slice(0, 10),
+                category: 'Higiene & Sanitasi',
+                severity: 'Sedang',
+                reporter_name: '',
+                title: '',
+                description: '',
+                evidence_urls: '',
+                action_type: 'Teguran Lisan',
+                action_details: '',
+                penalty_amount: 0,
+                target_completion_date: '',
+                actual_completion_date: '',
+                action_evidence_urls: '',
+                status: 'Open',
+                verification_notes: ''
+              });
+              setIsCreateModalOpen(true);
+            }}
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-xl bg-[var(--primary)] text-white hover:opacity-95 transition-opacity shadow-sm"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Lapor Temuan / Buat Tindakan</span>
+          </button>
+        </div>
       </div>
 
       {/* KPI Cards Row */}

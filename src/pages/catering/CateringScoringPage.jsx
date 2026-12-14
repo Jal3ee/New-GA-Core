@@ -582,7 +582,7 @@ export default function CateringScoringPage() {
   ];
 
   const siteOptions = [
-    { value: 'all', label: 'Semua Site Operasional' },
+    { value: 'all', label: 'Semua Site' },
     ...siteList.map(s => ({ value: s, label: `Site ${s}` }))
   ];
 
@@ -601,30 +601,14 @@ export default function CateringScoringPage() {
 
   return (
     <div className="space-y-6">
-      {/* Module Top Navigation Switcher */}
-      <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
-        <div className="flex items-center gap-2">
-          <div className="px-4 py-2 text-sm font-bold rounded-lg bg-[var(--primary)] text-white shadow-xs">
-            Scoring & Food Index
-          </div>
-          <Link
-            to="/catering/incidents"
-            className="px-4 py-2 text-sm font-semibold rounded-lg text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--muted)]/50 transition-colors"
-          >
-            Temuan & Tindakan / Sanksi
-          </Link>
-        </div>
-      </div>
-
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[var(--border)] pb-5">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[var(--border)] pb-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[var(--foreground)] font-display flex items-center gap-2">
-            <Utensils className="w-6 h-6 text-[var(--primary)]" />
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--foreground)] font-display">
             Vendor Catering Scoring & Food Index
           </h1>
-          <p className="text-sm text-[var(--muted-foreground)] mt-0.5">
-            Monitoring inspeksi rutin, penilaian 9 sub-kriteria (A s/d I), dan evaluasi frekuensi inspeksi katering General Affairs.
+          <p className="text-sm text-[var(--muted-foreground)] mt-1">
+            Monitoring inspeksi rutin, penilaian 9 sub-kriteria (A–I), dan evaluasi kepatuhan katering
           </p>
         </div>
 
@@ -632,7 +616,7 @@ export default function CateringScoringPage() {
           <Link
             to="/catering-pwa"
             target="_blank"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--muted)] text-[var(--foreground)] transition-colors shadow-xs"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--muted)] text-[var(--foreground)] transition-colors"
             title="Buka Form Penilaian Inspeksi Mobile (Tanpa Login)"
           >
             <Smartphone className="w-4 h-4 text-[var(--primary)]" />
@@ -648,7 +632,7 @@ export default function CateringScoringPage() {
               });
               setIsExportModalOpen(true);
             }}
-            className="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-medium rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--muted)] text-[var(--foreground)] transition-colors shadow-xs"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--muted)] text-[var(--foreground)] transition-colors"
             title="Download dan Cetak Laporan PDF Resmi"
           >
             <FileDown className="w-4 h-4 text-[var(--primary)]" />
@@ -658,16 +642,16 @@ export default function CateringScoringPage() {
           <button
             onClick={syncWithDatabase}
             disabled={isLoading}
-            className="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--muted)] text-[var(--foreground)] transition-colors disabled:opacity-50"
-            title="Sinkronisasi database spreadsheet"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--muted)] text-[var(--foreground)] transition-colors disabled:opacity-50"
+            title="Refresh data inspeksi"
           >
-            <RotateCcw className={`w-4 h-4 ${isLoading ? 'animate-spin text-[var(--primary)]' : ''}`} />
+            <RotateCcw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-[var(--primary)]' : ''}`} />
             <span className="hidden sm:inline">Refresh</span>
           </button>
 
           <button
             onClick={handleOpenAddInspection}
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 shadow-sm transition-all"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-xl bg-[var(--primary)] text-white hover:opacity-95 shadow-sm transition-all"
           >
             <Plus className="w-4 h-4" />
             <span>Input Inspeksi Baru</span>
@@ -675,10 +659,9 @@ export default function CateringScoringPage() {
         </div>
       </div>
 
-      {/* Filter Toolbar (Custom Dropdowns, No Ugly Native Selects!) */}
-      <div className="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-xs">
+      {/* Filter Toolbar */}
+      <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-xs">
         <div className="flex flex-wrap items-center gap-3">
-          {/* Custom Month Select */}
           <div className="w-48">
             <CustomSelect
               icon={Calendar}
@@ -689,8 +672,7 @@ export default function CateringScoringPage() {
             />
           </div>
 
-          {/* Custom Site Select */}
-          <div className="w-48">
+          <div className="w-52">
             <CustomSelect
               icon={Building}
               value={selectedSite}
@@ -702,12 +684,12 @@ export default function CateringScoringPage() {
         </div>
 
         {/* View Tabs */}
-        <div className="flex items-center gap-1 bg-[var(--muted)]/50 p-1 rounded-lg border border-[var(--border)]">
+        <div className="inline-flex items-center bg-[var(--muted)] p-1 rounded-full border border-[var(--border)]">
           <button
             onClick={() => setActiveTab('dashboard')}
-            className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-all ${
+            className={`px-4 py-1.5 text-xs font-bold rounded-full transition-all ${
               activeTab === 'dashboard'
-                ? 'bg-[var(--card)] text-[var(--primary)] shadow-xs font-bold'
+                ? 'bg-[var(--card)] text-[var(--foreground)] shadow-sm'
                 : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
             }`}
           >
@@ -715,9 +697,9 @@ export default function CateringScoringPage() {
           </button>
           <button
             onClick={() => setActiveTab('report')}
-            className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-all ${
+            className={`px-4 py-1.5 text-xs font-bold rounded-full transition-all ${
               activeTab === 'report'
-                ? 'bg-[var(--card)] text-[var(--primary)] shadow-xs font-bold'
+                ? 'bg-[var(--card)] text-[var(--foreground)] shadow-sm'
                 : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
             }`}
           >
@@ -725,9 +707,9 @@ export default function CateringScoringPage() {
           </button>
           <button
             onClick={() => setActiveTab('history')}
-            className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-all ${
+            className={`px-4 py-1.5 text-xs font-bold rounded-full transition-all ${
               activeTab === 'history'
-                ? 'bg-[var(--card)] text-[var(--primary)] shadow-xs font-bold'
+                ? 'bg-[var(--card)] text-[var(--foreground)] shadow-sm'
                 : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
             }`}
           >
