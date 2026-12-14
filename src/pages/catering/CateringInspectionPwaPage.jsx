@@ -433,10 +433,11 @@ export default function CateringInspectionPwaPage() {
                 {isOpen && (
                   <div className="divide-y divide-[var(--border)] border-t border-[var(--border)]">
                     {cat.items.map((item) => {
+                      const itemText = item.text || item.label || '';
                       if (item.is_header) {
                         return (
                           <div key={item.id} className="px-4 py-2 bg-[var(--muted)]/40 text-[11px] font-bold text-[var(--muted-foreground)]">
-                            {item.label}
+                            {item.num ? `${item.num}. ` : ''}{itemText}
                           </div>
                         );
                       }
@@ -447,7 +448,8 @@ export default function CateringInspectionPwaPage() {
                       return (
                         <div key={item.id} className="px-4 py-3 flex items-center justify-between gap-3">
                           <span className={`text-xs leading-snug ${isNa ? 'text-[var(--muted-foreground)] line-through' : 'text-[var(--foreground)]'}`}>
-                            {item.label}
+                            {item.num ? <span className="font-mono font-bold mr-1.5 text-[var(--muted-foreground)]">{item.num}.</span> : null}
+                            {itemText}
                           </span>
                           {isNa ? (
                             <span className="px-2.5 py-1 rounded-lg bg-[var(--muted)] text-[10px] font-bold text-[var(--muted-foreground)] shrink-0">
