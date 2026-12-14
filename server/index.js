@@ -46,7 +46,7 @@ app.use((req, res, next) => {
   next();
 });
 
-app.use('/api/public',express.json({limit:'2kb',strict:true}));
+app.use('/api/public/reimbursements',express.json({limit:'2kb',strict:true}));
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
@@ -65,6 +65,103 @@ registerMessDrafts(app, { query, pool, authenticateToken });
 registerBusMonitoring(app, { query, pool, authenticateToken });
 registerPersonalWorkspace(app, { query, authenticateToken });
 registerSystemOptions(app, { query, authenticateToken, requireRole });
+
+// Public Catering Inspection PWA Endpoints (No Login Required)
+const ensureCateringScoringCols = (() => {
+  let done;
+  return () => done ||= query(`
+    ALTER TABLE catering_scorings
+      ADD COLUMN IF NOT EXISTS catering_name VARCHAR(150),
+      ADD COLUMN IF NOT EXISTS kitchen_type VARCHAR(10),
+      ADD COLUMN IF NOT EXISTS year INTEGER,
+      ADD COLUMN IF NOT EXISTS month VARCHAR(30),
+      ADD COLUMN IF NOT EXISTS week VARCHAR(20),
+      ADD COLUMN IF NOT EXISTS inspection_date DATE,
+      ADD COLUMN IF NOT EXISTS auditor_name VARCHAR(150),
+      ADD COLUMN IF NOT EXISTS max_score NUMERIC DEFAULT 59,
+      ADD COLUMN IF NOT EXISTS food_index_percent NUMERIC DEFAULT 0,
+      ADD COLUMN IF NOT EXISTS grade VARCHAR(50),
+      ADD COLUMN IF NOT EXISTS checklist_answers_json TEXT,
+      ADD COLUMN IF NOT EXISTS findings_notes TEXT,
+      ADD COLUMN IF NOT EXISTS corrective_actions TEXT,
+      ADD COLUMN IF NOT EXISTS photos_json TEXT;
+  `).catch((err) => { done = null; throw err; });
+})();
+
+app.get('/api/public/catering-inspection/vendors', async (_req, res) => {
+  res.set('Cache-Control', 'no-store');
+  try {
+    const result = await query(
+      `SELECT value, label, meta
+       FROM system_options
+       WHERE is_active = TRUE
+         AND (group_key = 'catering_vendor' OR LOWER(COALESCE(meta->>'vendor_category','')) = 'catering')
+       ORDER BY sort_order ASC, label ASC;`
+    );
+    const vendors = result.rows.map((r) => {
+      const rawKt = String(r.meta?.kitchen_type || 'A1').trim().toUpperCase();
+      return {
+        id: r.value,
+        vendor_name: r.label,
+        catering_name: r.meta?.catering || r.label,
+        site: r.meta?.site || 'LBCT',
+        kitchen_type: ['A1', 'A2', 'A3'].includes(rawKt) ? rawKt : 'A1',
+      };
+    });
+    return res.json({ ok: true, data: vendors });
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: 'Gagal memuat daftar vendor catering.' });
+  }
+});
+
+app.post('/api/public/catering-inspection/submit', publicRateLimit, async (req, res) => {
+  try {
+    await ensureCateringScoringCols();
+    const cs = req.body || {};
+    const vendorName = String(cs.vendor_name || '').trim();
+    const auditorName = String(cs.auditor_name || '').trim();
+    if (!vendorName) return res.status(400).json({ ok: false, error: 'Vendor catering wajib dipilih.' });
+    if (!auditorName) return res.status(400).json({ ok: false, error: 'Nama petugas inspeksi wajib diisi.' });
+
+    const weekPeriod = cs.week_period || `${cs.year || new Date().getFullYear()} - ${cs.month || ''} ${cs.week || 'W1'}`.trim();
+    const result = await query(
+      `INSERT INTO catering_scorings (
+        vendor_id, vendor_name, catering_name, site, kitchen_type,
+        year, month, week, week_period, inspection_date, auditor_name,
+        total_score, max_score, food_index_percent, grade,
+        checklist_answers_json, findings_notes, corrective_actions, photos_json,
+        status, notes
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21)
+      RETURNING *;`,
+      [
+        cs.vendor_id || null,
+        vendorName,
+        cs.catering_name || vendorName,
+        cs.site || 'LBCT',
+        cs.kitchen_type || 'A1',
+        Number(cs.year) || new Date().getFullYear(),
+        cs.month || null,
+        cs.week || 'W1',
+        weekPeriod,
+        cs.inspection_date || new Date().toISOString().slice(0, 10),
+        auditorName,
+        Number(cs.total_score) || 0,
+        Number(cs.max_score) || 59,
+        Number(cs.food_index_percent) || 0,
+        cs.grade || null,
+        cs.checklist_answers_json || JSON.stringify(cs.checklist_answers || {}),
+        cs.findings_notes || null,
+        cs.corrective_actions || null,
+        cs.photos_json || JSON.stringify(cs.photos || []),
+        'Verified',
+        cs.findings_notes || cs.notes || null,
+      ]
+    );
+    return res.json({ ok: true, data: result.rows[0] });
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: 'Gagal menyimpan penilaian inspeksi: ' + (err.message || 'Server error') });
+  }
+});
 
 app.use('/uploads', authenticateToken, express.static(path.resolve(__dirname, '../public/uploads')));
 
@@ -805,15 +902,44 @@ app.post('/api/action', async (req, res) => {
       return res.json({ ok: true, data: result.rows });
     }
     if (action === 'GET_CATERING_SCORINGS') {
-      const result = await query('SELECT * FROM catering_scorings ORDER BY week_period DESC;');
+      await ensureCateringScoringCols();
+      const result = await query('SELECT * FROM catering_scorings ORDER BY created_at DESC, id DESC;');
       return res.json({ ok: true, data: result.rows });
     }
     if (action === 'CREATE_CATERING_SCORING') {
+      await ensureCateringScoringCols();
       const cs = payload?.data || data || req.body;
       const result = await query(
-        `INSERT INTO catering_scorings (vendor_id, vendor_name, site, week_period, total_score, status, notes)
-         VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *;`,
-        [cs.vendor_id || null, cs.vendor_name || 'Vendor', cs.site || 'LBCT', cs.week_period || 'W1', Number(cs.total_score) || 0, cs.status || 'Verified', cs.notes || null]
+        `INSERT INTO catering_scorings (
+          vendor_id, vendor_name, catering_name, site, kitchen_type,
+          year, month, week, week_period, inspection_date, auditor_name,
+          total_score, max_score, food_index_percent, grade,
+          checklist_answers_json, findings_notes, corrective_actions, photos_json,
+          status, notes
+        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21) RETURNING *;`,
+        [
+          cs.vendor_id || null,
+          cs.vendor_name || 'Vendor',
+          cs.catering_name || cs.vendor_name || 'Vendor',
+          cs.site || 'LBCT',
+          cs.kitchen_type || 'A1',
+          Number(cs.year) || new Date().getFullYear(),
+          cs.month || null,
+          cs.week || 'W1',
+          cs.week_period || cs.week || 'W1',
+          cs.inspection_date || new Date().toISOString().slice(0, 10),
+          cs.auditor_name || null,
+          Number(cs.total_score) || 0,
+          Number(cs.max_score) || 59,
+          Number(cs.food_index_percent) || 0,
+          cs.grade || null,
+          cs.checklist_answers_json || null,
+          cs.findings_notes || null,
+          cs.corrective_actions || null,
+          cs.photos_json || null,
+          cs.status || 'Verified',
+          cs.findings_notes || cs.notes || null,
+        ]
       );
       await recordAuditLog(req, 'CREATE', 'Catering Scoring', result.rows[0].id, { vendor: cs.vendor_name, score: cs.total_score });
       return res.json({ ok: true, data: result.rows[0] });

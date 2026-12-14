@@ -28,7 +28,9 @@ import {
   FileDown,
   Camera,
   Image as ImageIcon,
-  UploadCloud
+  UploadCloud,
+  Smartphone,
+  ExternalLink
 } from 'lucide-react';
 import criteriaData from '../../data/cateringChecklistCriteria.json';
 import { api as gasClient } from '../../lib/gasClient';
@@ -626,7 +628,17 @@ export default function CateringScoringPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <Link
+            to="/catering-pwa"
+            target="_blank"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--muted)] text-[var(--foreground)] transition-colors shadow-xs"
+            title="Buka Form Penilaian Inspeksi Mobile (Tanpa Login)"
+          >
+            <Smartphone className="w-4 h-4 text-[var(--primary)]" />
+            PWA Mobile
+            <ExternalLink className="w-3.5 h-3.5 text-[var(--muted-foreground)]" />
+          </Link>
           <button
             onClick={() => {
               setExportScope({

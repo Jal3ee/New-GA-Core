@@ -27,6 +27,7 @@ const BusMonitoringAdminPage = lazy(() => import('./pages/transport/BusMonitorin
 const DriverBusPwaPage    = lazy(() => import('./pages/transport/DriverBusPwaPage'));
 const SopPage             = lazy(() => import('./pages/docs/SopPage'));
 const CateringScoringPage = lazy(() => import('./pages/catering/CateringScoringPage'));
+const CateringInspectionPwaPage = lazy(() => import('./pages/catering/CateringInspectionPwaPage'));
 const CateringIncidentsPage = lazy(() => import('./pages/catering/CateringIncidentsPage'));
 const ReimbursementPage   = lazy(() => import('./pages/docs/ReimbursementPage'));
 const BhpMessPage         = lazy(() => import('./pages/mess/BhpMessPage'));
@@ -45,6 +46,8 @@ function App() {
               <Route path="/finance-portal" element={<FinancePortal />} />
               <Route path="/driver-bus-pwa" element={<DriverBusPwaPage />} />
               <Route path="/bus-pwa" element={<Navigate to="/driver-bus-pwa" replace />} />
+              <Route path="/catering-pwa" element={<CateringInspectionPwaPage />} />
+              <Route path="/inspeksi-catering" element={<Navigate to="/catering-pwa" replace />} />
               <Route element={<MainLayout />}>
                 <Route path="/" element={<DashboardPage />} />
                 <Route path="/calendar" element={<CalendarPage />} />
