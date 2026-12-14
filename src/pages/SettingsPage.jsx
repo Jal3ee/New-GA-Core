@@ -413,6 +413,28 @@ export default function SettingsPage() {
                       </div>
                     );
                   }
+                  if (mf.key === 'kitchen_type') {
+                    return (
+                      <div key={mf.key}>
+                        <label className="block font-bold mb-1">{mf.label}</label>
+                        <CustomSelect
+                          value={form.meta?.[mf.key] || 'A1'}
+                          onChange={(val) =>
+                            setForm({
+                              ...form,
+                              meta: { ...(form.meta || {}), [mf.key]: val },
+                            })
+                          }
+                          options={[
+                            { value: 'A1', label: 'A1 (Maks 59 Poin)' },
+                            { value: 'A2', label: 'A2 (Maks 60 Poin)' },
+                            { value: 'A3', label: 'A3 (Maks 62 Poin)' },
+                          ]}
+                          placeholder="Pilih Tipe Dapur..."
+                        />
+                      </div>
+                    );
+                  }
                   return (
                     <div key={mf.key}>
                       <label className="block font-bold mb-1">{mf.label}</label>

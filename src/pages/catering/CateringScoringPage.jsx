@@ -166,17 +166,21 @@ export default function CateringScoringPage() {
       if (!active || !res?.ok || !Array.isArray(res.data)) return;
       const cateringVendors = res.data
         .filter((opt) => opt.group_key === 'catering_vendor' || String(opt.meta?.vendor_category || '').toLowerCase() === 'catering')
-        .map((opt) => ({
-          id: opt.value,
-          vendor_name: opt.label,
-          catering_name: opt.meta?.catering || opt.label,
-          site: opt.meta?.site || 'LBCT',
-          kitchen_type: opt.meta?.kitchen_type || 'A1',
-          pic_name: opt.meta?.pic_name || '-',
-          target_frequency: 2,
-          target_score: 85,
-          status: 'Aktif'
-        }));
+        .map((opt) => {
+          const rawKt = String(opt.meta?.kitchen_type || 'A1').trim().toUpperCase();
+          const kitchenType = ['A1', 'A2', 'A3'].includes(rawKt) ? rawKt : 'A1';
+          return {
+            id: opt.value,
+            vendor_name: opt.label,
+            catering_name: opt.meta?.catering || opt.label,
+            site: opt.meta?.site || 'LBCT',
+            kitchen_type: kitchenType,
+            pic_name: opt.meta?.pic_name || '-',
+            target_frequency: 2,
+            target_score: 85,
+            status: 'Aktif'
+          };
+        });
       if (cateringVendors.length > 0) {
         setVendors(cateringVendors);
       }
@@ -200,14 +204,10 @@ export default function CateringScoringPage() {
   const syncWithDatabase = async () => {
     setIsLoading(true);
     try {
-      const [vRes, sRes] = await Promise.allSettled([
+      const [, sRes] = await Promise.allSettled([
         gasClient.getCateringVendors(),
         gasClient.getCateringScorings()
       ]);
-
-      if (vRes.status === 'fulfilled' && vRes.value?.ok && Array.isArray(vRes.value.data) && vRes.value.data.length > 0) {
-        setVendors(vRes.value.data);
-      }
       if (sRes.status === 'fulfilled' && sRes.value?.ok) {
         const remoteScorings = Array.isArray(sRes.value.data) ? sRes.value.data : [];
         setScorings(remoteScorings.map(item => ({
