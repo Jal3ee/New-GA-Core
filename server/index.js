@@ -71,20 +71,27 @@ const ensureCateringScoringCols = (() => {
   let done;
   return () => done ||= query(`
     ALTER TABLE catering_scorings
+      ADD COLUMN IF NOT EXISTS vendor_id VARCHAR(100),
+      ADD COLUMN IF NOT EXISTS vendor_name VARCHAR(150),
       ADD COLUMN IF NOT EXISTS catering_name VARCHAR(150),
+      ADD COLUMN IF NOT EXISTS site VARCHAR(50),
       ADD COLUMN IF NOT EXISTS kitchen_type VARCHAR(10),
       ADD COLUMN IF NOT EXISTS year INTEGER,
       ADD COLUMN IF NOT EXISTS month VARCHAR(30),
       ADD COLUMN IF NOT EXISTS week VARCHAR(20),
+      ADD COLUMN IF NOT EXISTS week_period VARCHAR(100),
       ADD COLUMN IF NOT EXISTS inspection_date DATE,
       ADD COLUMN IF NOT EXISTS auditor_name VARCHAR(150),
+      ADD COLUMN IF NOT EXISTS total_score NUMERIC DEFAULT 0,
       ADD COLUMN IF NOT EXISTS max_score NUMERIC DEFAULT 59,
       ADD COLUMN IF NOT EXISTS food_index_percent NUMERIC DEFAULT 0,
       ADD COLUMN IF NOT EXISTS grade VARCHAR(50),
       ADD COLUMN IF NOT EXISTS checklist_answers_json TEXT,
       ADD COLUMN IF NOT EXISTS findings_notes TEXT,
       ADD COLUMN IF NOT EXISTS corrective_actions TEXT,
-      ADD COLUMN IF NOT EXISTS photos_json TEXT;
+      ADD COLUMN IF NOT EXISTS photos_json TEXT,
+      ADD COLUMN IF NOT EXISTS status VARCHAR(50),
+      ADD COLUMN IF NOT EXISTS notes TEXT;
   `).catch((err) => { done = null; throw err; });
 })();
 
