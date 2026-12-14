@@ -338,10 +338,10 @@ export default function InvoiceDashboardPage() {
 
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-6">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[var(--border)] pb-4">
         <div>
           <h1 className="text-2xl font-bold text-[var(--foreground)] tracking-tight font-display">Dashboard Invoices</h1>
-          <p className="text-sm text-[var(--muted-foreground)] mt-1">Analitik lead time, nilai tagihan, dan rekap invoice per kategori</p>
+          <p className="text-sm text-[var(--muted-foreground)] mt-1">Analitik lead time, nilai tagihan, dan rekap invoice.</p>
         </div>
       </div>
 

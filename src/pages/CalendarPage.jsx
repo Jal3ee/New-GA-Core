@@ -179,10 +179,10 @@ export default function CalendarPage() {
     <div className="space-y-6 flex flex-col min-h-full">
       
       {/* Header & Controls */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 shrink-0">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[var(--border)] pb-4 shrink-0">
         <div>
-          <h1 className="text-2xl font-bold font-display text-[var(--foreground)]">Calendar of Event</h1>
-          <p className="text-sm text-[var(--muted-foreground)]">Kelola jadwal kegiatan operasional</p>
+          <h1 className="text-2xl font-bold font-display text-[var(--foreground)] tracking-tight">Calendar of Event</h1>
+          <p className="text-sm text-[var(--muted-foreground)] mt-1">Kelola jadwal kegiatan operasional.</p>
         </div>
         
         <div className="flex flex-wrap items-center gap-3">

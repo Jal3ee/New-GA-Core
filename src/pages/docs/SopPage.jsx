@@ -377,22 +377,13 @@ export default function SopPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[var(--border)] pb-5">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[var(--border)] pb-4">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[var(--primary)]/10 text-[var(--primary)]">
-              General Affairs Governance
-            </span>
-            <span className="text-xs font-mono text-[var(--muted-foreground)] flex items-center gap-1">
-              <Database className="w-3 h-3 text-teal-600" />
-              tbl_docs_standards
-            </span>
-          </div>
           <h1 className="text-2xl font-bold tracking-tight text-[var(--foreground)] font-display">
-            Standards Repository (SOP / WI / STD & FORM)
+            Standards Repository
           </h1>
-          <p className="text-sm text-[var(--muted-foreground)] mt-0.5">
-            Penyimpanan terpusat SOP, Instruksi Kerja (WI), Dokumen Standar (STD), dan Formulir (FORM) terintegrasi langsung dengan Database Spreadsheet & Google Drive.
+          <p className="text-sm text-[var(--muted-foreground)] mt-1">
+            Penyimpanan terpusat dokumen SOP, WI, STD, dan formulir operasional.
           </p>
         </div>
 

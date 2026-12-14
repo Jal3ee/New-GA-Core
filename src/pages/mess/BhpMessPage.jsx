@@ -557,21 +557,13 @@ export default function BhpMessPage() {
     <div className="space-y-6 pb-20">
       
       {/* 1. Header Section - Flush & Modern (No boxed indent!) */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[var(--border)] pb-5">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[var(--border)] pb-4">
         <div>
-          <div className="flex items-center gap-2 mb-1.5">
-            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#0F5C56]/10 text-[#0F5C56] border border-[#0F5C56]/20">
-              Operasional Mess • Inventaris BHP
-            </span>
-            <span className="text-xs text-[var(--muted-foreground)] font-mono">
-              {items.length} SKU Terdaftar
-            </span>
-          </div>
           <h1 className="text-2xl font-bold font-display text-[var(--foreground)] tracking-tight">
             BHP Mess
           </h1>
-          <p className="text-sm text-[var(--muted-foreground)] mt-1 max-w-2xl">
-            Pencatatan pemakaian harian, penerimaan suplai, mutasi stok antar mess, dan estimasi kebutuhan pengadaan
+          <p className="text-sm text-[var(--muted-foreground)] mt-1">
+            Pencatatan pemakaian, suplai, mutasi stok, dan estimasi kebutuhan pengadaan.
           </p>
         </div>
 

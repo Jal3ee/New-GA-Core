@@ -694,18 +694,13 @@ export default function DashboardPage() {
       {/* -------------------------------------------------------------
           1. HEADER & EXECUTIVE CONTEXT BAR
       ------------------------------------------------------------- */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[var(--border)] pb-5">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[var(--border)] pb-4">
         <div>
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-[var(--primary)]/10 text-[var(--primary)] flex items-center justify-center shrink-0">
-              <Activity className="w-5 h-5" />
-            </div>
-            <h1 className="text-2xl font-bold tracking-tight text-[var(--foreground)] font-display">
-              Executive Summary & Operational Hub
-            </h1>
-          </div>
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--foreground)] font-display">
+            Dashboard Operasional
+          </h1>
           <p className="text-sm text-[var(--muted-foreground)] mt-1">
-            Monitoring real-time operasional lintas modul GA: Mess, Transport, Invoicing, Reimbursement, Catering, & Kontrak.
+            Ringkasan operasional lintas modul GA secara real-time.
           </p>
         </div>
 

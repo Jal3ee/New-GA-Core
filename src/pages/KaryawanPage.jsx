@@ -138,10 +138,10 @@ export default function KaryawanPage() {
   return (
     <div className="space-y-6">
       {/* Header section */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-[var(--border)] pb-4">
         <div>
           <h1 className="text-2xl font-bold font-display text-[var(--foreground)] tracking-tight">Manajemen User & Karyawan</h1>
-          <p className="text-[var(--muted-foreground)] text-sm">Kelola data pengguna, hak akses role, dan status aktif akun sistem</p>
+          <p className="text-[var(--muted-foreground)] text-sm mt-1">Kelola data pengguna, hak akses role, dan status aktif akun.</p>
         </div>
         <button 
           onClick={() => openModal()}

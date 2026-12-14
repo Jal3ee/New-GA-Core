@@ -210,9 +210,9 @@ export default function VendorContractsPage() {
   return (
     <div className="max-w-7xl mx-auto space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--border)] pb-4">
         <div>
-          <h1 className="text-2xl font-bold font-display text-[var(--foreground)]">Kontrak Vendor</h1>
+          <h1 className="text-2xl font-bold font-display text-[var(--foreground)] tracking-tight">Kontrak Vendor</h1>
           <p className="text-[var(--muted-foreground)] text-sm mt-1">Kelola data vendor, kontrak, dan lampiran.</p>
         </div>
         <button

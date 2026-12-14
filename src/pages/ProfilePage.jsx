@@ -46,7 +46,7 @@ export default function ProfilePage() {
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
-      <div>
+      <div className="border-b border-[var(--border)] pb-4">
         <h1 className="text-2xl font-bold font-display text-[var(--foreground)] tracking-tight">Profil Pengguna</h1>
         <p className="text-[var(--muted-foreground)] text-sm mt-1">Lihat informasi akun Anda dan atur keamanan password.</p>
       </div>

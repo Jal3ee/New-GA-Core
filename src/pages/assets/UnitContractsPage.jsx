@@ -251,9 +251,9 @@ export default function UnitContractsPage() {
   return (
     <div className="w-full space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--border)] pb-4">
         <div>
-          <h1 className="text-2xl font-bold font-display text-[var(--foreground)]">Data Unit Internal</h1>
+          <h1 className="text-2xl font-bold font-display text-[var(--foreground)] tracking-tight">Data Unit Internal</h1>
           <p className="text-[var(--muted-foreground)] text-sm mt-1">Kelola data spesifikasi aset unit dan STNK internal perusahaan.</p>
         </div>
         <button
