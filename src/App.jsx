@@ -14,25 +14,48 @@ import MessDashboardPage from './pages/MessDashboardPage';
 import MessMatrixPage from './pages/MessMatrixPage';
 import MessTransferPage from './pages/MessTransferPage';
 import { Toaster } from 'sonner';
+import ErrorBoundary from './components/ErrorBoundary';
+import StatusPage from './pages/StatusPage';
+
+const CHUNK_RELOAD_KEY = 'ga_core_chunk_reload_at';
+
+function lazyWithRetry(importer) {
+  return lazy(() =>
+    importer().catch((err) => {
+      try {
+        const lastReload = Number(sessionStorage.getItem(CHUNK_RELOAD_KEY) || 0);
+        const now = Date.now();
+        if (!lastReload || now - lastReload > 15000) {
+          sessionStorage.setItem(CHUNK_RELOAD_KEY, String(now));
+          window.location.reload();
+          return new Promise(() => {});
+        }
+      } catch {
+        // Ignore sessionStorage errors and let ErrorBoundary handle it
+      }
+      throw err;
+    })
+  );
+}
 
 // Lazy loaded assets routes
-const VendorContractsPage = lazy(() => import('./pages/assets/VendorContractsPage'));
-const UnitContractsPage   = lazy(() => import('./pages/assets/UnitContractsPage'));
-const InvoicePage         = lazy(() => import('./pages/docs/InvoicePage'));
-const InvoiceDetailPage   = lazy(() => import('./pages/docs/InvoiceDetailPage'));
-const InvoiceDashboardPage= lazy(() => import('./pages/docs/InvoiceDashboardPage'));
-const FinancePortal       = lazy(() => import('./pages/portal/FinancePortal'));
-const TicketingPage       = lazy(() => import('./pages/transport/TicketingPage'));
-const BusMonitoringAdminPage = lazy(() => import('./pages/transport/BusMonitoringAdminPage'));
-const DriverBusPwaPage    = lazy(() => import('./pages/transport/DriverBusPwaPage'));
-const SopPage             = lazy(() => import('./pages/docs/SopPage'));
-const CateringScoringPage = lazy(() => import('./pages/catering/CateringScoringPage'));
-const CateringInspectionPwaPage = lazy(() => import('./pages/catering/CateringInspectionPwaPage'));
-const CateringIncidentsPage = lazy(() => import('./pages/catering/CateringIncidentsPage'));
-const ReimbursementPage   = lazy(() => import('./pages/docs/ReimbursementPage'));
-const BhpMessPage         = lazy(() => import('./pages/mess/BhpMessPage'));
-const PersonalWorkspacePage = lazy(() => import('./pages/PersonalWorkspacePage'));
-const SettingsPage        = lazy(() => import('./pages/SettingsPage'));
+const VendorContractsPage = lazyWithRetry(() => import('./pages/assets/VendorContractsPage'));
+const UnitContractsPage   = lazyWithRetry(() => import('./pages/assets/UnitContractsPage'));
+const InvoicePage         = lazyWithRetry(() => import('./pages/docs/InvoicePage'));
+const InvoiceDetailPage   = lazyWithRetry(() => import('./pages/docs/InvoiceDetailPage'));
+const InvoiceDashboardPage= lazyWithRetry(() => import('./pages/docs/InvoiceDashboardPage'));
+const FinancePortal       = lazyWithRetry(() => import('./pages/portal/FinancePortal'));
+const TicketingPage       = lazyWithRetry(() => import('./pages/transport/TicketingPage'));
+const BusMonitoringAdminPage = lazyWithRetry(() => import('./pages/transport/BusMonitoringAdminPage'));
+const DriverBusPwaPage    = lazyWithRetry(() => import('./pages/transport/DriverBusPwaPage'));
+const SopPage             = lazyWithRetry(() => import('./pages/docs/SopPage'));
+const CateringScoringPage = lazyWithRetry(() => import('./pages/catering/CateringScoringPage'));
+const CateringInspectionPwaPage = lazyWithRetry(() => import('./pages/catering/CateringInspectionPwaPage'));
+const CateringIncidentsPage = lazyWithRetry(() => import('./pages/catering/CateringIncidentsPage'));
+const ReimbursementPage   = lazyWithRetry(() => import('./pages/docs/ReimbursementPage'));
+const BhpMessPage         = lazyWithRetry(() => import('./pages/mess/BhpMessPage'));
+const PersonalWorkspacePage = lazyWithRetry(() => import('./pages/PersonalWorkspacePage'));
+const SettingsPage        = lazyWithRetry(() => import('./pages/SettingsPage'));
 
 function App() {
   return (
@@ -40,14 +63,24 @@ function App() {
       <AuthProvider>
         <LoadingProvider>
           <Toaster position="top-right" richColors />
-          <Suspense fallback={<div className="flex h-screen items-center justify-center">Loading...</div>}>
-            <Routes>
-              <Route path="/login" element={<LoginPage />} />
-              <Route path="/finance-portal" element={<FinancePortal />} />
-              <Route path="/driver-bus-pwa" element={<DriverBusPwaPage />} />
-              <Route path="/bus-pwa" element={<Navigate to="/driver-bus-pwa" replace />} />
-              <Route path="/catering-pwa" element={<CateringInspectionPwaPage />} />
-              <Route path="/inspeksi-catering" element={<Navigate to="/catering-pwa" replace />} />
+          <ErrorBoundary>
+            <Suspense fallback={<div className="flex h-screen items-center justify-center bg-[var(--background)] text-sm text-[var(--muted-foreground)]">Memuat halaman...</div>}>
+              <Routes>
+                <Route path="/login" element={<LoginPage />} />
+                <Route path="/finance-portal" element={<FinancePortal />} />
+                <Route path="/driver-bus-pwa" element={<DriverBusPwaPage />} />
+                <Route path="/bus-pwa" element={<Navigate to="/driver-bus-pwa" replace />} />
+                <Route path="/catering-pwa" element={<CateringInspectionPwaPage />} />
+                <Route path="/inspeksi-catering" element={<Navigate to="/catering-pwa" replace />} />
+                <Route path="/400" element={<StatusPage code={400} />} />
+                <Route path="/401" element={<StatusPage code={401} />} />
+                <Route path="/403" element={<StatusPage code={403} />} />
+                <Route path="/404" element={<StatusPage code={404} />} />
+                <Route path="/500" element={<StatusPage code={500} />} />
+                <Route path="/502" element={<StatusPage code={502} />} />
+                <Route path="/503" element={<StatusPage code={503} />} />
+                <Route path="/505" element={<StatusPage code={505} />} />
+                <Route path="/error" element={<StatusPage code={500} />} />
               <Route element={<MainLayout />}>
                 <Route path="/" element={<DashboardPage />} />
                 <Route path="/calendar" element={<CalendarPage />} />
@@ -89,10 +122,11 @@ function App() {
                 <Route path="/docs/reimbursement" element={<ReimbursementPage />} />
                 
                 {/* Catch-all for undefined routes inside layout */}
-                <Route path="*" element={<Navigate to="/" replace />} />
+                <Route path="*" element={<StatusPage code={404} />} />
               </Route>
             </Routes>
-          </Suspense>
+            </Suspense>
+          </ErrorBoundary>
         </LoadingProvider>
       </AuthProvider>
     </BrowserRouter>
