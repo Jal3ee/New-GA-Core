@@ -12,12 +12,15 @@ const MONTHS = [
   'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
 ];
 
-const WEEKS = [
-  { value: 'W1', label: 'W1 (Minggu 1)' },
-  { value: 'W2', label: 'W2 (Minggu 2)' },
-  { value: 'W3', label: 'W3 (Minggu 3)' },
-  { value: 'W4', label: 'W4 (Minggu 4)' }
-];
+function derivePeriodFromDate(dateStr) {
+  const d = dateStr ? new Date(`${dateStr}T00:00:00`) : new Date();
+  const valid = Number.isNaN(d.getTime()) ? new Date() : d;
+  return {
+    year: valid.getFullYear(),
+    month: MONTHS[valid.getMonth()],
+    week: `W${Math.min(4, Math.ceil(valid.getDate() / 7))}`
+  };
+}
 
 const FALLBACK_VENDORS = [
   { id: 'VEND-ABS', vendor_name: 'CV ABS', catering_name: 'Catering GAS', site: 'LBCT', kitchen_type: 'A1' },
@@ -51,7 +54,8 @@ export default function CateringInspectionPwaPage() {
     Object.fromEntries(criteriaData.map((c, idx) => [c.code, idx === 0]))
   );
 
-  const now = new Date();
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const initialPeriod = derivePeriodFromDate(todayStr);
   const [formData, setFormData] = useState(() => {
     const first = FALLBACK_VENDORS[0];
     return {
@@ -60,10 +64,10 @@ export default function CateringInspectionPwaPage() {
       catering_name: first.catering_name,
       site: first.site,
       kitchen_type: first.kitchen_type,
-      year: now.getFullYear(),
-      month: MONTHS[now.getMonth()],
-      week: 'W1',
-      inspection_date: now.toISOString().slice(0, 10),
+      year: initialPeriod.year,
+      month: initialPeriod.month,
+      week: initialPeriod.week,
+      inspection_date: todayStr,
       auditor_name: '',
       findings_notes: '',
       corrective_actions: '',
@@ -354,31 +358,26 @@ export default function CateringInspectionPwaPage() {
             />
           </div>
 
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div>
-              <label className="block text-xs font-bold text-[var(--foreground)] mb-1">Tanggal</label>
+              <label className="block text-xs font-bold text-[var(--foreground)] mb-1">Tanggal Inspeksi *</label>
               <input
                 type="date"
+                required
                 value={formData.inspection_date}
-                onChange={(e) => setFormData({ ...formData, inspection_date: e.target.value })}
-                className="w-full px-2.5 py-2 text-xs bg-[var(--background)] border border-[var(--border)] rounded-xl outline-none"
+                onChange={(e) => {
+                  const val = e.target.value;
+                  const p = derivePeriodFromDate(val);
+                  setFormData({ ...formData, inspection_date: val, year: p.year, month: p.month, week: p.week });
+                }}
+                className="w-full px-3.5 py-2 text-xs bg-[var(--background)] border border-[var(--border)] rounded-xl outline-none font-mono"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-[var(--foreground)] mb-1">Bulan</label>
-              <CustomSelect
-                value={formData.month}
-                onChange={(val) => setFormData({ ...formData, month: val })}
-                options={MONTHS.map((m) => ({ value: m, label: m }))}
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-[var(--foreground)] mb-1">Minggu</label>
-              <CustomSelect
-                value={formData.week}
-                onChange={(val) => setFormData({ ...formData, week: val })}
-                options={WEEKS}
-              />
+              <label className="block text-xs font-bold text-[var(--foreground)] mb-1">Periode (Otomatis)</label>
+              <div className="w-full px-3.5 py-2 text-xs bg-[var(--muted)]/50 border border-[var(--border)] rounded-xl font-semibold text-[var(--foreground)]">
+                {formData.month} {formData.year} • {formData.week}
+              </div>
             </div>
           </div>
         </section>
@@ -525,11 +524,10 @@ export default function CateringInspectionPwaPage() {
             <label className="block text-xs font-bold text-[var(--foreground)] mb-1.5">Foto Dokumentasi</label>
             <label className="flex items-center justify-center gap-2 p-3.5 rounded-xl border-2 border-dashed border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] cursor-pointer text-xs font-semibold text-[var(--muted-foreground)]">
               <Camera className="w-4 h-4 text-[var(--primary)]" />
-              Ambil / Pilih Foto
+              Pilih Foto dari Galeri
               <input
                 type="file"
                 accept="image/*"
-                capture="environment"
                 multiple
                 onChange={handlePhotoUpload}
                 className="hidden"

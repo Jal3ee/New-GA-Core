@@ -431,6 +431,16 @@ export default function CateringScoringPage() {
     }));
   };
 
+  const derivePeriodFromDate = (dateStr) => {
+    const d = dateStr ? new Date(`${dateStr}T00:00:00`) : new Date();
+    const valid = Number.isNaN(d.getTime()) ? new Date() : d;
+    return {
+      year: valid.getFullYear(),
+      month: MONTHS[valid.getMonth()],
+      week: `W${Math.min(4, Math.ceil(valid.getDate() / 7))}`
+    };
+  };
+
   // Handle Save Inspection
   const handleSaveInspection = async (e) => {
     e.preventDefault();
@@ -1308,39 +1318,31 @@ export default function CateringScoringPage() {
                 </div>
 
                 {/* Periode & Auditor */}
-                <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 pt-2">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
                   <div>
                     <label className="block text-xs font-semibold text-[var(--foreground)] mb-1">
-                      Bulan Inspeksi
-                    </label>
-                    <CustomSelect
-                      value={formData.month}
-                      onChange={(val) => setFormData({ ...formData, month: val })}
-                      options={formMonthOptions}
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-[var(--foreground)] mb-1">
-                      Minggu Ke- (Week)
-                    </label>
-                    <CustomSelect
-                      value={formData.week}
-                      onChange={(val) => setFormData({ ...formData, week: val })}
-                      options={WEEKS}
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-[var(--foreground)] mb-1">
-                      Tanggal Pelaksanaan
+                      Tanggal Pelaksanaan <span className="text-rose-500">*</span>
                     </label>
                     <input
                       type="date"
+                      required
                       value={formData.inspection_date}
-                      onChange={(e) => setFormData({ ...formData, inspection_date: e.target.value })}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        const p = derivePeriodFromDate(val);
+                        setFormData({ ...formData, inspection_date: val, year: p.year, month: p.month, week: p.week });
+                      }}
                       className="w-full px-3 py-2 text-xs bg-[var(--card)] border border-[var(--border)] rounded-lg text-[var(--foreground)] focus:ring-1 focus:ring-[var(--primary)] font-mono"
                     />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-[var(--muted-foreground)] mb-1">
+                      Bulan & Minggu (Otomatis)
+                    </label>
+                    <div className="w-full px-3 py-2 text-xs bg-[var(--muted)]/50 border border-[var(--border)] rounded-lg font-semibold text-[var(--foreground)]">
+                      {formData.month} {formData.year} • {formData.week}
+                    </div>
                   </div>
 
                   <div>
