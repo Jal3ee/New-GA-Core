@@ -30,6 +30,8 @@ export default function InvoicePage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState('ALL');
   const [filterMonth, setFilterMonth] = useState(''); // Format: 'YYYY-MM'
+  const [currentPage, setCurrentPage] = useState(1);
+  const ITEMS_PER_PAGE = 12;
   const [isModalOpen, setIsModalOpen] = useState(false);
   const { showLoading, hideLoading } = useLoading();
 
@@ -445,12 +447,36 @@ export default function InvoicePage() {
     return matchesSearch && matchesStatus && matchesMonth;
   });
 
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, filterStatus, filterMonth]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredInvoices.length / ITEMS_PER_PAGE));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedInvoices = filteredInvoices.slice((safePage - 1) * ITEMS_PER_PAGE, safePage * ITEMS_PER_PAGE);
+
+  const pageNumbers = (() => {
+    const pages = [];
+    const start = Math.max(1, safePage - 2);
+    const end = Math.min(totalPages, safePage + 2);
+    if (start > 1) {
+      pages.push(1);
+      if (start > 2) pages.push('...');
+    }
+    for (let i = start; i <= end; i++) pages.push(i);
+    if (end < totalPages) {
+      if (end < totalPages - 1) pages.push('...');
+      pages.push(totalPages);
+    }
+    return pages;
+  })();
+
   return (
     <div className="w-full space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--border)] pb-4">
         <div>
-          <h1 className="text-2xl font-bold font-display text-[var(--foreground)]">Manajemen Invoice</h1>
-          <p className="text-[var(--muted-foreground)] text-sm mt-1">Kelola data invoice masuk, update progress dokumen tanpa download PDF, dan tracking approval.</p>
+          <h1 className="text-2xl font-bold font-display text-[var(--foreground)] tracking-tight">Manajemen Invoice</h1>
+          <p className="text-[var(--muted-foreground)] text-sm mt-1">Kelola data invoice masuk, lampiran dokumen, dan tracking approval.</p>
         </div>
         <button
           onClick={openModal}
@@ -511,7 +537,7 @@ export default function InvoicePage() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-        {filteredInvoices.map(invoice => {
+        {paginatedInvoices.map(invoice => {
           const statusInfo = getWorkflowStatus(invoice);
           return (
             <div key={invoice.id} className="bg-[var(--card)] rounded-xl border border-[var(--border)] overflow-hidden shadow-sm hover:shadow-md transition-shadow group flex flex-col justify-between">
@@ -653,6 +679,52 @@ export default function InvoicePage() {
           </div>
         )}
       </div>
+
+      {filteredInvoices.length > 0 && (
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2 border-t border-[var(--border)]">
+          <div className="text-xs text-[var(--muted-foreground)]">
+            Menampilkan <strong>{(safePage - 1) * ITEMS_PER_PAGE + 1}</strong>–<strong>{Math.min(safePage * ITEMS_PER_PAGE, filteredInvoices.length)}</strong> dari <strong>{filteredInvoices.length}</strong> invoice
+          </div>
+          {totalPages > 1 && (
+            <div className="inline-flex items-center gap-1 bg-[var(--muted)] p-1 rounded-full border border-[var(--border)]">
+              <button
+                type="button"
+                disabled={safePage <= 1}
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                className="px-3 py-1 rounded-full text-xs font-semibold text-[var(--foreground)] hover:bg-[var(--card)] disabled:opacity-40 disabled:pointer-events-none transition-all"
+              >
+                Prev
+              </button>
+              {pageNumbers.map((p, idx) =>
+                p === '...' ? (
+                  <span key={`ellipsis-${idx}`} className="px-2 text-xs text-[var(--muted-foreground)]">...</span>
+                ) : (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => setCurrentPage(p)}
+                    className={`w-7 h-7 rounded-full text-xs font-bold transition-all ${
+                      p === safePage
+                        ? 'bg-[var(--card)] text-[var(--foreground)] shadow-sm'
+                        : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
+                    }`}
+                  >
+                    {p}
+                  </button>
+                )
+              )}
+              <button
+                type="button"
+                disabled={safePage >= totalPages}
+                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                className="px-3 py-1 rounded-full text-xs font-semibold text-[var(--foreground)] hover:bg-[var(--card)] disabled:opacity-40 disabled:pointer-events-none transition-all"
+              >
+                Next
+              </button>
+            </div>
+          )}
+        </div>
+      )}
 
       <AnimatePresence>
         {isModalOpen && (
