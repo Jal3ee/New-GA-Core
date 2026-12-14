@@ -71,7 +71,8 @@ const ensureCateringScoringCols = (() => {
   let done;
   return () => done ||= query(`
     ALTER TABLE catering_scorings
-      ADD COLUMN IF NOT EXISTS vendor_id VARCHAR(100),
+      ADD COLUMN IF NOT EXISTS vendor_id INTEGER,
+      ADD COLUMN IF NOT EXISTS vendor_code VARCHAR(100),
       ADD COLUMN IF NOT EXISTS vendor_name VARCHAR(150),
       ADD COLUMN IF NOT EXISTS catering_name VARCHAR(150),
       ADD COLUMN IF NOT EXISTS site VARCHAR(50),
@@ -131,17 +132,19 @@ app.post('/api/public/catering-inspection/submit', publicRateLimit, async (req, 
     if (!auditorName) return res.status(400).json({ ok: false, error: 'Nama petugas inspeksi wajib diisi.' });
 
     const weekPeriod = cs.week_period || `${cs.year || new Date().getFullYear()} - ${cs.month || ''} ${cs.week || 'W1'}`.trim();
+    const numericVendorId = cs.vendor_id && /^\d+$/.test(String(cs.vendor_id)) ? Number(cs.vendor_id) : null;
     const result = await query(
       `INSERT INTO catering_scorings (
-        vendor_id, vendor_name, catering_name, site, kitchen_type,
+        vendor_id, vendor_code, vendor_name, catering_name, site, kitchen_type,
         year, month, week, week_period, inspection_date, auditor_name,
         total_score, max_score, food_index_percent, grade,
         checklist_answers_json, findings_notes, corrective_actions, photos_json,
         status, notes
-      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21)
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22)
       RETURNING *;`,
       [
-        cs.vendor_id || null,
+        numericVendorId,
+        cs.vendor_id ? String(cs.vendor_id) : null,
         vendorName,
         cs.catering_name || vendorName,
         cs.site || 'LBCT',
@@ -916,16 +919,18 @@ app.post('/api/action', async (req, res) => {
     if (action === 'CREATE_CATERING_SCORING') {
       await ensureCateringScoringCols();
       const cs = payload?.data || data || req.body;
+      const numericVendorId = cs.vendor_id && /^\d+$/.test(String(cs.vendor_id)) ? Number(cs.vendor_id) : null;
       const result = await query(
         `INSERT INTO catering_scorings (
-          vendor_id, vendor_name, catering_name, site, kitchen_type,
+          vendor_id, vendor_code, vendor_name, catering_name, site, kitchen_type,
           year, month, week, week_period, inspection_date, auditor_name,
           total_score, max_score, food_index_percent, grade,
           checklist_answers_json, findings_notes, corrective_actions, photos_json,
           status, notes
-        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21) RETURNING *;`,
+        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22) RETURNING *;`,
         [
-          cs.vendor_id || null,
+          numericVendorId,
+          cs.vendor_id ? String(cs.vendor_id) : null,
           cs.vendor_name || 'Vendor',
           cs.catering_name || cs.vendor_name || 'Vendor',
           cs.site || 'LBCT',
