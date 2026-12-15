@@ -47,8 +47,8 @@ app.use((req, res, next) => {
 });
 
 app.use('/api/public/reimbursements',express.json({limit:'2kb',strict:true}));
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+app.use(express.json({ limit: '25mb' }));
+app.use(express.urlencoded({ extended: true, limit: '25mb' }));
 
 
 registerSecurityBoundary(app,{authenticateToken,requireRole});

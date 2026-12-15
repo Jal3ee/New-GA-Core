@@ -160,30 +160,59 @@ export default function CateringInspectionPwaPage() {
     toast.success('Semua item diset Memenuhi');
   };
 
-  const handlePhotoUpload = (e) => {
+  const compressImageFile = (file, maxDimension = 1600, quality = 0.78) =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Gagal membaca file gambar'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => resolve(reader.result);
+        img.onload = () => {
+          const scale = Math.min(1, maxDimension / Math.max(img.width || 1, img.height || 1));
+          const width = Math.max(1, Math.round(img.width * scale));
+          const height = Math.max(1, Math.round(img.height * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            resolve(reader.result);
+            return;
+          }
+          ctx.drawImage(img, 0, 0, width, height);
+          const compressed = canvas.toDataURL('image/jpeg', quality);
+          resolve(compressed.length < String(reader.result || '').length ? compressed : reader.result);
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+  const handlePhotoUpload = async (e) => {
     const files = Array.from(e.target.files || []);
-    files.forEach((file) => {
+    e.target.value = '';
+    for (const file of files) {
       if (!file.type.startsWith('image/')) {
         toast.error(`${file.name} bukan file gambar`);
-        return;
+        continue;
       }
-      if (file.size > 5 * 1024 * 1024) {
-        toast.error(`Ukuran ${file.name} melebihi 5MB`);
-        return;
+      if (file.size > 15 * 1024 * 1024) {
+        toast.error(`Ukuran ${file.name} melebihi 15MB`);
+        continue;
       }
-      const reader = new FileReader();
-      reader.onload = () => {
+      try {
+        const dataUrl = await compressImageFile(file);
         setFormData((prev) => ({
           ...prev,
           photos: [
             ...prev.photos,
-            { id: `P-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, name: file.name, data: reader.result }
+            { id: `P-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, name: file.name, data: dataUrl }
           ]
         }));
-      };
-      reader.readAsDataURL(file);
-    });
-    e.target.value = '';
+      } catch {
+        toast.error(`Gagal memproses ${file.name}`);
+      }
+    }
   };
 
   const handleSubmit = async (e) => {
