@@ -1,11 +1,50 @@
-import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
-// The public service has its own entry, styles and data requests; it never mounts GA Core auth/layout.
-const publicService = /^\/cek-reimb(?:ursement|uresement)\/?$/.test(window.location.pathname)
-const component = publicService
-  ? import('./pages/public/PublicReimbursementPage.jsx')
-  : Promise.all([import('./App.jsx'), import('./index.css')]).then(([app]) => app)
+import { StrictMode, lazy, Suspense } from 'react';
+import { createRoot } from 'react-dom/client';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { Toaster } from 'sonner';
 
-component.then(({ default: Page }) => {
-  createRoot(document.getElementById('root')).render(<StrictMode><Page /></StrictMode>)
-})
+const pathname = window.location.pathname;
+const isPublicReimb = /^\/cek-reimb(?:ursement|uresement)\/?$/.test(pathname);
+const isPublicSpl = /^\/spl-(?:pwa|approval\/[^/]+)\/?$/.test(pathname);
+
+if (isPublicReimb) {
+  import('./pages/public/PublicReimbursementPage.jsx').then(({ default: Page }) => {
+    createRoot(document.getElementById('root')).render(
+      <StrictMode>
+        <Page />
+      </StrictMode>
+    );
+  });
+} else if (isPublicSpl) {
+  const SplDriverPwaPage = lazy(() => import('./pages/transport/SplDriverPwaPage.jsx'));
+  const SplApprovalPage = lazy(() => import('./pages/transport/SplApprovalPage.jsx'));
+  import('./index.css').then(() => {
+    createRoot(document.getElementById('root')).render(
+      <StrictMode>
+        <BrowserRouter>
+          <Toaster position="top-right" richColors />
+          <Suspense
+            fallback={
+              <div className="flex h-screen items-center justify-center bg-[var(--background)] text-sm text-[var(--muted-foreground)]">
+                Memuat halaman...
+              </div>
+            }
+          >
+            <Routes>
+              <Route path="/spl-pwa" element={<SplDriverPwaPage />} />
+              <Route path="/spl-approval/:token" element={<SplApprovalPage />} />
+            </Routes>
+          </Suspense>
+        </BrowserRouter>
+      </StrictMode>
+    );
+  });
+} else {
+  Promise.all([import('./App.jsx'), import('./index.css')]).then(([{ default: Page }]) => {
+    createRoot(document.getElementById('root')).render(
+      <StrictMode>
+        <Page />
+      </StrictMode>
+    );
+  });
+}

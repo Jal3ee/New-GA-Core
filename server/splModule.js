@@ -89,6 +89,26 @@ export function calculateSplHours(startTime, endTime) {
   return Number(((endMin - startMin) / 60).toFixed(2));
 }
 
+function formatDateYmd(val) {
+  if (!val) return '';
+  if (val instanceof Date && !Number.isNaN(val.getTime())) {
+    const y = val.getFullYear();
+    const m = String(val.getMonth() + 1).padStart(2, '0');
+    const d = String(val.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+  const str = String(val).trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(str)) return str.slice(0, 10);
+  const parsed = new Date(str);
+  if (!Number.isNaN(parsed.getTime())) {
+    const y = parsed.getFullYear();
+    const m = String(parsed.getMonth() + 1).padStart(2, '0');
+    const d = String(parsed.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+  return str.slice(0, 10);
+}
+
 function sanitizePublicSplRecord(row) {
   if (!row) return null;
   return {
@@ -99,7 +119,7 @@ function sanitizePublicSplRecord(row) {
     nik: row.nik,
     driver_name: row.driver_name,
     department: row.department,
-    spl_date: row.spl_date ? String(row.spl_date).slice(0, 10) : '',
+    spl_date: formatDateYmd(row.spl_date),
     start_time: row.start_time,
     end_time: row.end_time,
     total_hours: Number(row.total_hours || 0),
