@@ -322,6 +322,19 @@ export function registerSplRoutes(app, { query, publicRateLimit }) {
       if (!['supervisor', 'superintendent'].includes(roleKey)) {
         return res.status(400).json({ ok: false, error: 'Role pejabat tidak valid.' });
       }
+      const actorName = String(req.user?.nama || req.user?.name || '').trim();
+      const actorNik = String(req.user?.nik || '').trim();
+      const isAhmadTajali = actorNik === '0262210037' || /ahmad\s+tajali/i.test(actorName);
+      const isKamila = actorNik === '0262210036' || /kamila\s+adhiba/i.test(actorName);
+      const isAri = actorNik === '0242310006' || /ari\s+susanto/i.test(actorName);
+
+      if (roleKey === 'supervisor' && !isKamila && !isAhmadTajali) {
+        return res.status(403).json({ ok: false, error: 'Anda tidak memiliki akses mengubah TTD Supervisor.' });
+      }
+      if (roleKey === 'superintendent' && !isAri && !isAhmadTajali) {
+        return res.status(403).json({ ok: false, error: 'Anda tidak memiliki akses mengubah TTD Superintendent.' });
+      }
+
       const { signer_name, signature_data } = req.body || {};
       const cleanName = String(signer_name || '').trim() || (roleKey === 'supervisor' ? 'Kamila Adhiba' : 'Ari Susanto');
       const cleanSig = String(signature_data || '').trim();
@@ -363,17 +376,19 @@ export function registerSplRoutes(app, { query, publicRateLimit }) {
 
       const actorName = String(req.user?.nama || req.user?.name || '').trim();
       const actorNik = String(req.user?.nik || '').trim();
-      const actorRole = String(req.user?.role || '').toLowerCase().trim();
+      const isAhmadTajali = actorNik === '0262210037' || /ahmad\s+tajali/i.test(actorName);
+      const isKamila = actorNik === '0262210036' || /kamila\s+adhiba/i.test(actorName);
+      const isAri = actorNik === '0242310006' || /ari\s+susanto/i.test(actorName);
 
       if (rec.current_stage === 'supervisor') {
-        const isAllowed = /kamila\s+adhiba/i.test(actorName) || actorNik === '0262210036' || actorRole === 'admin';
+        const isAllowed = isKamila || isAhmadTajali;
         if (!isAllowed) {
-          return res.status(403).json({ ok: false, error: 'Hanya Kamila Adhiba (Supervisor) atau Admin yang dapat menyetujui tahap ini.' });
+          return res.status(403).json({ ok: false, error: 'Hanya Kamila Adhiba atau Ahmad Tajali yang dapat menyetujui tahap Supervisor.' });
         }
       } else if (rec.current_stage === 'superintendent') {
-        const isAllowed = /ari\s+susanto/i.test(actorName) || actorNik === '0242310006' || actorRole === 'admin';
+        const isAllowed = isAri || isAhmadTajali;
         if (!isAllowed) {
-          return res.status(403).json({ ok: false, error: 'Hanya Ari Susanto (Superintendent) atau Admin yang dapat menyetujui tahap ini.' });
+          return res.status(403).json({ ok: false, error: 'Hanya Ari Susanto atau Ahmad Tajali yang dapat menyetujui tahap Superintendent.' });
         }
       }
 
