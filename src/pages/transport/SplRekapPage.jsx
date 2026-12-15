@@ -76,6 +76,7 @@ export default function SplRekapPage() {
   const [selectedSite, setSelectedSite] = useState('LBCT');
   const [selectedMonth, setSelectedMonth] = useState(now.getMonth() + 1);
   const [selectedYear, setSelectedYear] = useState(now.getFullYear());
+  const [selectedDriverNik, setSelectedDriverNik] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [records, setRecords] = useState([]);
   const [drivers, setDrivers] = useState([]);
@@ -104,6 +105,7 @@ export default function SplRekapPage() {
   const todayStr = now.toISOString().slice(0, 10);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
   const [exportRange, setExportRange] = useState({ startDate: firstDayOfMonth, endDate: todayStr });
+  const [exportDriverNik, setExportDriverNik] = useState('all');
   const [exportingType, setExportingType] = useState('');
   const [hcSectHeadName, setHcSectHeadName] = useState('Andi Chaerul Akbar');
   const [savingHcSectHead, setSavingHcSectHead] = useState(false);
@@ -204,14 +206,30 @@ export default function SplRekapPage() {
     loadSettings();
   }, [loadDrivers, loadSigners, loadSettings]);
 
+  const driverFilterOptions = useMemo(() => {
+    const map = new Map();
+    drivers
+      .filter((d) => d.site === selectedSite)
+      .forEach((d) => {
+        if (d.nik) map.set(d.nik, { value: d.nik, label: d.name, subtext: d.nik });
+      });
+    records.forEach((r) => {
+      if (r.nik && !map.has(r.nik)) {
+        map.set(r.nik, { value: r.nik, label: r.driver_name || r.nik, subtext: r.nik });
+      }
+    });
+    return [{ value: 'all', label: 'Semua Driver' }, ...Array.from(map.values())];
+  }, [drivers, records, selectedSite]);
+
   const filteredRecords = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
-    if (!q) return records;
-    return records.filter((r) =>
-      [r.nik, r.driver_name, r.department, r.description, r.requester_name, r.spl_date]
-        .some((v) => String(v || '').toLowerCase().includes(q))
-    );
-  }, [records, searchTerm]);
+    return records.filter((r) => {
+      if (selectedDriverNik !== 'all' && r.nik !== selectedDriverNik) return false;
+      if (!q) return true;
+      return [r.nik, r.driver_name, r.department, r.description, r.requester_name, r.spl_date]
+        .some((v) => String(v || '').toLowerCase().includes(q));
+    });
+  }, [records, searchTerm, selectedDriverNik]);
 
   const totalPages = Math.max(1, Math.ceil(filteredRecords.length / pageSize));
   const pagedRecords = useMemo(() => {
@@ -342,9 +360,10 @@ export default function SplRekapPage() {
       );
       const json = await res.json();
       if (!res.ok || !json.ok) throw new Error(json?.error || 'Gagal mengambil data SPL');
-      const data = Array.isArray(json.data) ? json.data : [];
+      const rawData = Array.isArray(json.data) ? json.data : [];
+      const data = exportDriverNik === 'all' ? rawData : rawData.filter((r) => r.nik === exportDriverNik);
       if (data.length === 0) {
-        toast.error(`Tidak ada data SPL site ${selectedSite} pada rentang tanggal tersebut.`);
+        toast.error(`Tidak ada data SPL site ${selectedSite} sesuai filter yang dipilih.`);
         return;
       }
       if (type === 'excel') {
@@ -623,7 +642,11 @@ export default function SplRekapPage() {
               <button
                 key={s}
                 type="button"
-                onClick={() => setSelectedSite(s)}
+                onClick={() => {
+                  setSelectedSite(s);
+                  setSelectedDriverNik('all');
+                  setExportDriverNik('all');
+                }}
                 className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                   selectedSite === s
                     ? 'bg-[var(--card)] text-[var(--primary)] shadow-2xs'
@@ -650,6 +673,18 @@ export default function SplRekapPage() {
               onChange={(v) => setSelectedYear(Number(v))}
               options={yearOptions}
               searchable={false}
+            />
+          </div>
+
+          <div className="w-48">
+            <CustomSelect
+              value={selectedDriverNik}
+              onChange={(v) => {
+                setSelectedDriverNik(v);
+                setPage(1);
+              }}
+              options={driverFilterOptions}
+              searchPlaceholder="Cari nama atau NIK driver..."
             />
           </div>
         </div>
@@ -900,6 +935,16 @@ export default function SplRekapPage() {
                     className="w-full px-3 py-2 text-xs bg-[var(--background)] border border-[var(--border)] rounded-xl font-mono outline-none"
                   />
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold mb-1">Filter Driver</label>
+                <CustomSelect
+                  value={exportDriverNik}
+                  onChange={setExportDriverNik}
+                  options={driverFilterOptions}
+                  searchPlaceholder="Cari nama atau NIK driver..."
+                />
               </div>
 
               {isSuperAdmin && (
