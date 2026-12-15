@@ -355,7 +355,7 @@ export default function SplDriverPwaPage() {
           <div>
             <label className="block text-xs font-bold mb-1 flex items-center gap-1.5">
               <UserCheck className="w-3.5 h-3.5 text-[var(--primary)]" />
-              Nama User (Pemberi Perintah) *
+              Nama User *
             </label>
             <input
               type="text"
