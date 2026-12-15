@@ -48,6 +48,7 @@ function buildInitialAnswers(kitchenType) {
 
 export default function CateringInspectionPwaPage() {
   const [vendors, setVendors] = useState(FALLBACK_VENDORS);
+  const [officers, setOfficers] = useState([]);
   const [submitting, setSubmitting] = useState(false);
   const [submittedResult, setSubmittedResult] = useState(null);
   const [openCategories, setOpenCategories] = useState(() =>
@@ -94,6 +95,13 @@ export default function CateringInspectionPwaPage() {
           kitchen_type: first.kitchen_type,
           checklist_answers: buildInitialAnswers(first.kitchen_type)
         }));
+      })
+      .catch(() => {});
+    fetch('/api/public/catering-inspection/officers')
+      .then((r) => r.json())
+      .then((res) => {
+        if (!active || !res?.ok || !Array.isArray(res.data)) return;
+        setOfficers(res.data);
       })
       .catch(() => {});
     return () => { active = false; };
@@ -377,13 +385,16 @@ export default function CateringInspectionPwaPage() {
 
           <div>
             <label className="block text-xs font-bold text-[var(--foreground)] mb-1">Nama Petugas Inspeksi *</label>
-            <input
-              type="text"
-              required
+            <CustomSelect
               value={formData.auditor_name}
-              onChange={(e) => setFormData({ ...formData, auditor_name: e.target.value })}
-              placeholder="Masukkan nama lengkap petugas"
-              className="w-full px-3.5 py-2.5 text-xs bg-[var(--background)] border border-[var(--border)] rounded-xl outline-none focus:ring-2 focus:ring-[var(--ring)]"
+              onChange={(val) => setFormData({ ...formData, auditor_name: val })}
+              options={officers.map((u) => ({
+                value: u.name,
+                label: u.name,
+                subtext: [u.nik, u.role, u.site].filter(Boolean).join(' • ')
+              }))}
+              placeholder="Pilih petugas aktif..."
+              searchPlaceholder="Cari nama atau NIK petugas..."
             />
           </div>
 

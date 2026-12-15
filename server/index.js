@@ -122,6 +122,22 @@ app.get('/api/public/catering-inspection/vendors', async (_req, res) => {
   }
 });
 
+app.get('/api/public/catering-inspection/officers', async (_req, res) => {
+  res.set('Cache-Control', 'no-store');
+  try {
+    const result = await query(
+      `SELECT id, nik, nama AS name, role, site, department
+       FROM users
+       WHERE is_active = TRUE
+         AND COALESCE(TRIM(nama), '') <> ''
+       ORDER BY nama ASC;`
+    );
+    return res.json({ ok: true, data: result.rows });
+  } catch {
+    return res.status(500).json({ ok: false, error: 'Gagal memuat daftar petugas aktif.' });
+  }
+});
+
 app.post('/api/public/catering-inspection/submit', publicRateLimit, async (req, res) => {
   try {
     await ensureCateringScoringCols();

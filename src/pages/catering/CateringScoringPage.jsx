@@ -33,7 +33,7 @@ import {
   ExternalLink
 } from 'lucide-react';
 import criteriaData from '../../data/cateringChecklistCriteria.json';
-import { api as gasClient } from '../../lib/gasClient';
+import { api as gasClient, gasFetch } from '../../lib/gasClient';
 import CustomSelect from '../../components/ui/CustomSelect';
 import { generateCateringPdfReport } from '../../utils/cateringPdfExport';
 import { systemOptionsApi } from '../../lib/systemOptionsApi';
@@ -129,6 +129,7 @@ export default function CateringScoringPage() {
   const [selectedSite, setSelectedSite] = useState('all');
   const [activeTab, setActiveTab] = useState('dashboard'); // 'dashboard', 'report', 'history'
   const [isLoading, setIsLoading] = useState(false);
+  const [officers, setOfficers] = useState([]);
 
   // Modals
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -190,6 +191,20 @@ export default function CateringScoringPage() {
       if (Array.isArray(sites) && sites.length > 0) {
         setSiteList(sites.map((s) => s.value));
       }
+    }).catch(() => {});
+    gasFetch('GET_USERS').then((res) => {
+      if (!active || !res?.ok || !Array.isArray(res.data)) return;
+      const activeUsers = res.data
+        .filter((u) => u.is_active !== false && u.status !== 'Inactive' && String(u.name || u.nama || '').trim())
+        .map((u) => ({
+          id: u.id,
+          nik: u.nik,
+          name: String(u.name || u.nama).trim(),
+          role: u.role,
+          site: u.site
+        }))
+        .sort((a, b) => a.name.localeCompare(b.name, 'id'));
+      setOfficers(activeUsers);
     }).catch(() => {});
     return () => { active = false; };
   }, []);
@@ -1349,13 +1364,16 @@ export default function CateringScoringPage() {
                     <label className="block text-xs font-semibold text-[var(--foreground)] mb-1">
                       Nama Auditor / GA <span className="text-rose-500">*</span>
                     </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="Nama auditor..."
+                    <CustomSelect
                       value={formData.auditor_name}
-                      onChange={(e) => setFormData({ ...formData, auditor_name: e.target.value })}
-                      className="w-full px-3 py-2 text-xs bg-[var(--card)] border border-[var(--border)] rounded-lg text-[var(--foreground)] focus:ring-1 focus:ring-[var(--primary)]"
+                      onChange={(val) => setFormData({ ...formData, auditor_name: val })}
+                      options={officers.map((u) => ({
+                        value: u.name,
+                        label: u.name,
+                        subtext: [u.nik, u.role, u.site].filter(Boolean).join(' • ')
+                      }))}
+                      placeholder="Pilih petugas aktif..."
+                      searchPlaceholder="Cari nama atau NIK petugas..."
                     />
                   </div>
                 </div>
