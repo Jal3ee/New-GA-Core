@@ -59,6 +59,16 @@ VALUES
   ('superintendent', 'Ari Susanto', '')
 ON CONFLICT (role_key) DO NOTHING;
 
+CREATE TABLE IF NOT EXISTS spl_settings (
+  setting_key VARCHAR(64) PRIMARY KEY,
+  setting_value TEXT NOT NULL DEFAULT '',
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+INSERT INTO spl_settings (setting_key, setting_value)
+VALUES ('hc_sect_head_name', 'Andi Chaerul Akbar')
+ON CONFLICT (setting_key) DO NOTHING;
+
 CREATE INDEX IF NOT EXISTS idx_spl_records_site_date ON spl_records (site, spl_date DESC);
 CREATE INDEX IF NOT EXISTS idx_spl_records_token ON spl_records (approval_token);
 `;
@@ -301,6 +311,43 @@ export function registerSplRoutes(app, { query, publicRateLimit }) {
   });
 
   // --- ADMIN AUTHENTICATED ENDPOINTS ---
+  app.get('/api/spl/settings', async (_req, res) => {
+    try {
+      await ensureSchema();
+      const result = await query(
+        "SELECT setting_value FROM spl_settings WHERE setting_key = 'hc_sect_head_name' LIMIT 1;"
+      );
+      return res.json({
+        ok: true,
+        data: {
+          hc_sect_head_name: result.rows[0]?.setting_value || 'Andi Chaerul Akbar'
+        }
+      });
+    } catch {
+      return res.status(500).json({ ok: false, error: 'Gagal memuat pengaturan report SPL.' });
+    }
+  });
+
+  app.put('/api/spl/settings', async (req, res) => {
+    try {
+      await ensureSchema();
+      if (String(req.user?.role || '').toLowerCase().trim() !== 'admin') {
+        return res.status(403).json({ ok: false, error: 'Hanya Super Admin yang dapat mengubah nama pejabat report.' });
+      }
+      const cleanName = String(req.body?.hc_sect_head_name || '').trim() || 'Andi Chaerul Akbar';
+      await query(
+        `INSERT INTO spl_settings (setting_key, setting_value, updated_at)
+         VALUES ('hc_sect_head_name', $1, NOW())
+         ON CONFLICT (setting_key)
+         DO UPDATE SET setting_value = EXCLUDED.setting_value, updated_at = NOW();`,
+        [cleanName]
+      );
+      return res.json({ ok: true, data: { hc_sect_head_name: cleanName } });
+    } catch {
+      return res.status(500).json({ ok: false, error: 'Gagal menyimpan pengaturan report SPL.' });
+    }
+  });
+
   app.get('/api/spl/signers', async (_req, res) => {
     try {
       await ensureSchema();

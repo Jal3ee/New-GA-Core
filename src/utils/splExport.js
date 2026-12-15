@@ -109,7 +109,13 @@ export function exportSplRekapExcel({ records, site, startDate, endDate }) {
   XLSX.writeFile(wb, `Rekap_SPL_${site}_${startDate}_sd_${endDate}.xlsx`);
 }
 
-export function exportSplDailyFormReport({ records, site, startDate, endDate }) {
+export function exportSplDailyFormReport({
+  records,
+  site,
+  startDate,
+  endDate,
+  hcSectHeadName = 'Andi Chaerul Akbar'
+}) {
   const groupedByDate = new Map();
   records.forEach((r) => {
     const key = r.spl_date || 'Tanpa Tanggal';
@@ -266,7 +272,7 @@ export function exportSplDailyFormReport({ records, site, startDate, endDate }) 
             </td>
             <td>
               <div class="sig-box"><div class="sig-empty"></div></div>
-              <div class="sig-name">....................</div>
+              <div class="sig-name">${escapeHtml(hcSectHeadName || 'Andi Chaerul Akbar')}</div>
               <div class="sig-role">HC Sect. Head</div>
             </td>
           </tr>

@@ -105,6 +105,8 @@ export default function SplRekapPage() {
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
   const [exportRange, setExportRange] = useState({ startDate: firstDayOfMonth, endDate: todayStr });
   const [exportingType, setExportingType] = useState('');
+  const [hcSectHeadName, setHcSectHeadName] = useState('Andi Chaerul Akbar');
+  const [savingHcSectHead, setSavingHcSectHead] = useState(false);
 
   // Review (Revise/Reject) Modal
   const [reviewModal, setReviewModal] = useState({ open: false, row: null, action: 'revise', reason: '' });
@@ -122,6 +124,8 @@ export default function SplRekapPage() {
 
   const actorName = String(user?.nama || user?.name || '').trim();
   const actorNik = String(user?.nik || '').trim();
+  const actorRole = String(user?.role || '').toLowerCase().trim();
+  const isSuperAdmin = actorRole === 'admin';
   const isAhmadTajali = actorNik === '0262210037' || /ahmad\s+tajali/i.test(actorName);
   const isKamila = actorNik === '0262210036' || /kamila\s+adhiba/i.test(actorName);
   const isAri = actorNik === '0242310006' || /ari\s+susanto/i.test(actorName);
@@ -177,6 +181,18 @@ export default function SplRekapPage() {
     }
   }, []);
 
+  const loadSettings = useCallback(async () => {
+    try {
+      const res = await fetch('/api/spl/settings', { headers: getAuthHeaders() });
+      const json = await res.json();
+      if (json.ok && json.data?.hc_sect_head_name) {
+        setHcSectHeadName(json.data.hc_sect_head_name);
+      }
+    } catch {
+      // ignore silent
+    }
+  }, []);
+
   useEffect(() => {
     loadRecords();
     setPage(1);
@@ -185,7 +201,8 @@ export default function SplRekapPage() {
   useEffect(() => {
     loadDrivers();
     loadSigners();
-  }, [loadDrivers, loadSigners]);
+    loadSettings();
+  }, [loadDrivers, loadSigners, loadSettings]);
 
   const filteredRecords = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
@@ -343,7 +360,8 @@ export default function SplRekapPage() {
           records: data,
           site: selectedSite,
           startDate: exportRange.startDate,
-          endDate: exportRange.endDate
+          endDate: exportRange.endDate,
+          hcSectHeadName
         });
         if (!opened) {
           toast.error('Pop-up diblokir browser. Izinkan pop-up untuk mencetak form PDF.');
@@ -883,6 +901,46 @@ export default function SplRekapPage() {
                   />
                 </div>
               </div>
+
+              {isSuperAdmin && (
+                <div className="pt-1">
+                  <label className="block text-xs font-semibold mb-1">Nama HC Sect. Head (Form Report)</label>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={hcSectHeadName}
+                      onChange={(e) => setHcSectHeadName(e.target.value)}
+                      placeholder="Andi Chaerul Akbar"
+                      className="flex-1 px-3 py-2 text-xs bg-[var(--background)] border border-[var(--border)] rounded-xl outline-none"
+                    />
+                    <button
+                      type="button"
+                      disabled={savingHcSectHead}
+                      onClick={async () => {
+                        setSavingHcSectHead(true);
+                        try {
+                          const res = await fetch('/api/spl/settings', {
+                            method: 'PUT',
+                            headers: getAuthHeaders(),
+                            body: JSON.stringify({ hc_sect_head_name: hcSectHeadName })
+                          });
+                          const json = await res.json();
+                          if (!res.ok || !json.ok) throw new Error(json?.error || 'Gagal menyimpan');
+                          setHcSectHeadName(json.data.hc_sect_head_name);
+                          toast.success('Nama HC Sect. Head disimpan');
+                        } catch (err) {
+                          toast.error(err.message || 'Gagal menyimpan');
+                        } finally {
+                          setSavingHcSectHead(false);
+                        }
+                      }}
+                      className="px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--muted)]/50 text-xs font-semibold hover:bg-[var(--muted)] cursor-pointer disabled:opacity-50"
+                    >
+                      {savingHcSectHead ? '...' : 'Simpan'}
+                    </button>
+                  </div>
+                </div>
+              )}
 
               <div className="space-y-2.5 pt-1">
                 <button
