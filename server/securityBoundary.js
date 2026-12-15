@@ -23,6 +23,7 @@ export function registerSecurityBoundary(app,{authenticateToken,requireRole}) {
     const route=req.path;
     if(req.method==='POST' && route==='/public/reimbursements/lookup')return next();
     if(req.method==='GET' && route==='/public/catering-inspection/vendors')return next();
+    if(req.method==='GET' && route==='/public/catering-inspection/officers')return next();
     if(req.method==='POST' && route==='/public/catering-inspection/submit')return next();
     if(req.method==='POST' && (route==='/auth/login'||route==='/bus/auth/login'||route==='/action'&&req.body?.action==='LOGIN'))return next();
     if(req.method==='GET'&&route==='/health')return res.json({status:'online',system:'GA Core API'});
