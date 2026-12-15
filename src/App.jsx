@@ -48,6 +48,9 @@ const FinancePortal       = lazyWithRetry(() => import('./pages/portal/FinancePo
 const TicketingPage       = lazyWithRetry(() => import('./pages/transport/TicketingPage'));
 const BusMonitoringAdminPage = lazyWithRetry(() => import('./pages/transport/BusMonitoringAdminPage'));
 const DriverBusPwaPage    = lazyWithRetry(() => import('./pages/transport/DriverBusPwaPage'));
+const SplRekapPage        = lazyWithRetry(() => import('./pages/transport/SplRekapPage'));
+const SplDriverPwaPage    = lazyWithRetry(() => import('./pages/transport/SplDriverPwaPage'));
+const SplApprovalPage     = lazyWithRetry(() => import('./pages/transport/SplApprovalPage'));
 const SopPage             = lazyWithRetry(() => import('./pages/docs/SopPage'));
 const CateringScoringPage = lazyWithRetry(() => import('./pages/catering/CateringScoringPage'));
 const CateringInspectionPwaPage = lazyWithRetry(() => import('./pages/catering/CateringInspectionPwaPage'));
@@ -72,6 +75,8 @@ function App() {
                 <Route path="/bus-pwa" element={<Navigate to="/driver-bus-pwa" replace />} />
                 <Route path="/catering-pwa" element={<CateringInspectionPwaPage />} />
                 <Route path="/inspeksi-catering" element={<Navigate to="/catering-pwa" replace />} />
+                <Route path="/spl-pwa" element={<SplDriverPwaPage />} />
+                <Route path="/spl-approval/:token" element={<SplApprovalPage />} />
                 <Route path="/400" element={<StatusPage code={400} />} />
                 <Route path="/401" element={<StatusPage code={401} />} />
                 <Route path="/403" element={<StatusPage code={403} />} />
@@ -103,6 +108,7 @@ function App() {
                 <Route path="/transport" element={<Navigate to="/transport/ticketing" replace />} />
                 <Route path="/transport/ticketing" element={<TicketingPage />} />
                 <Route path="/transport/bus-monitoring" element={<BusMonitoringAdminPage />} />
+                <Route path="/transport/spl" element={<SplRekapPage />} />
 
                 {/* Assets */}
                 <Route path="/assets/vendor" element={<VendorContractsPage />} />

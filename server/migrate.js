@@ -57,10 +57,12 @@ async function runMigration() {
     const { PERSONAL_WORKSPACE_SCHEMA } = await import('./personalWorkspaceService.js');
     const { MESS_DRAFT_SCHEMA } = await import('./messDraftService.js');
     const { SYSTEM_OPTIONS_SCHEMA } = await import('./systemOptionsService.js');
+    const { SPL_SCHEMA } = await import('./splModule.js');
     await client.query(BUS_MONITORING_SCHEMA);
     await client.query(PERSONAL_WORKSPACE_SCHEMA);
     await client.query(MESS_DRAFT_SCHEMA);
     await client.query(SYSTEM_OPTIONS_SCHEMA);
+    await client.query(SPL_SCHEMA);
     const reimbSchemaPath = path.resolve(__dirname, '../database/reimbursement-period-status.sql');
     if (fs.existsSync(reimbSchemaPath)) {
       await client.query(fs.readFileSync(reimbSchemaPath, 'utf8'));
