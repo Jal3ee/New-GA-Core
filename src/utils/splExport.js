@@ -1,0 +1,331 @@
+import * as XLSX from 'xlsx';
+import { LOGO_AGM_BASE64 } from '../assets/logos/logosBase64';
+
+const ID_DAYS = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+const ID_MONTHS = [
+  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+];
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function formatShortDate(isoDate) {
+  const parts = String(isoDate || '').split('-');
+  if (parts.length !== 3) return isoDate || '-';
+  return `${parts[2]}-${parts[1]}-${parts[0].slice(-2)}`;
+}
+
+function formatIndonesianDayDate(isoDate) {
+  const parts = String(isoDate || '').split('-').map(Number);
+  if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) return isoDate || '-';
+  const dt = new Date(parts[0], parts[1] - 1, parts[2]);
+  const dayName = ID_DAYS[dt.getDay()] || '';
+  const monthName = ID_MONTHS[parts[1] - 1] || '';
+  return `${dayName}, ${parts[2]} ${monthName} ${parts[0]}`;
+}
+
+function formatStatusLabel(row) {
+  if (row.status === 'approved' || row.current_stage === 'completed') return 'Selesai (3/3 TTD)';
+  if (row.status === 'rejected') return `Ditolak (${row.rejected_by_stage || '-'})`;
+  if (row.status === 'revision') return `Revisi (${row.rejected_by_stage || '-'})`;
+  if (row.current_stage === 'user') return 'Open - Menunggu TTD User';
+  if (row.current_stage === 'supervisor') return 'Open - Menunggu Supervisor';
+  if (row.current_stage === 'superintendent') return 'Open - Menunggu Superintendent';
+  return 'Open';
+}
+
+export function exportSplRekapExcel({ records, site, startDate, endDate }) {
+  const wb = XLSX.utils.book_new();
+  const rows = [
+    [`REKAP SURAT PERINTAH LEMBUR (SPL) DRIVER — SITE ${site}`],
+    [`Periode: ${startDate} s/d ${endDate}`],
+    [],
+    [
+      'No',
+      'NIK',
+      'Nama',
+      'Departemen',
+      'Tanggal SPL',
+      'Jam Mulai',
+      'Jam Berakhir',
+      'Total Jam',
+      'Keterangan',
+      'Nama User',
+      'Status',
+      'TTD User',
+      'TTD Supervisor',
+      'TTD Superintendent'
+    ]
+  ];
+
+  records.forEach((r, idx) => {
+    rows.push([
+      idx + 1,
+      r.nik || '',
+      r.driver_name || '',
+      r.department || 'HCGA',
+      r.spl_date || '',
+      r.start_time || '',
+      r.end_time || '',
+      Number(r.total_hours || 0),
+      r.description || '',
+      r.requester_name || '',
+      formatStatusLabel(r),
+      r.user_signer_name || '-',
+      r.supervisor_signer_name || '-',
+      r.superintendent_signer_name || '-'
+    ]);
+  });
+
+  const totalHours = records.reduce((sum, r) => sum + Number(r.total_hours || 0), 0);
+  rows.push([]);
+  rows.push(['', '', '', '', '', '', 'TOTAL JAM', Number(totalHours.toFixed(2))]);
+
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = [
+    { wch: 5 },
+    { wch: 15 },
+    { wch: 24 },
+    { wch: 14 },
+    { wch: 13 },
+    { wch: 11 },
+    { wch: 13 },
+    { wch: 11 },
+    { wch: 32 },
+    { wch: 22 },
+    { wch: 26 },
+    { wch: 20 },
+    { wch: 20 },
+    { wch: 22 }
+  ];
+
+  XLSX.utils.book_append_sheet(wb, ws, `Rekap SPL ${site}`);
+  XLSX.writeFile(wb, `Rekap_SPL_${site}_${startDate}_sd_${endDate}.xlsx`);
+}
+
+export function exportSplDailyFormReport({ records, site, startDate, endDate }) {
+  const groupedByDate = new Map();
+  records.forEach((r) => {
+    const key = r.spl_date || 'Tanpa Tanggal';
+    if (!groupedByDate.has(key)) groupedByDate.set(key, []);
+    groupedByDate.get(key).push(r);
+  });
+
+  const dateKeys = Array.from(groupedByDate.keys()).sort();
+  if (dateKeys.length === 0) return false;
+
+  const pagesHtml = dateKeys
+    .map((dateKey, pageIdx) => {
+      const dayRecords = groupedByDate.get(dateKey) || [];
+      const first = dayRecords[0] || {};
+      const departments = Array.from(new Set(dayRecords.map((r) => r.department || 'HCGA'))).join(', ');
+      const descriptions = Array.from(
+        new Set(dayRecords.map((r) => String(r.description || '').trim()).filter(Boolean))
+      ).join('; ') || '-';
+
+      // Pick representative signers for the day's form
+      const userSignedRec = dayRecords.find((r) => r.user_signature_data) || first;
+      const supSignedRec = dayRecords.find((r) => r.supervisor_signature_data) || first;
+      const suptSignedRec = dayRecords.find((r) => r.superintendent_signature_data) || first;
+
+      const userSigImg = userSignedRec.user_signature_data
+        ? `<img src="${userSignedRec.user_signature_data}" class="sig-img" alt="TTD User" />`
+        : '<div class="sig-empty"></div>';
+      const supSigImg = supSignedRec.supervisor_signature_data
+        ? `<img src="${supSignedRec.supervisor_signature_data}" class="sig-img" alt="TTD Supervisor" />`
+        : '<div class="sig-empty"></div>';
+      const suptSigImg = suptSignedRec.superintendent_signature_data
+        ? `<img src="${suptSignedRec.superintendent_signature_data}" class="sig-img" alt="TTD Superintendent" />`
+        : '<div class="sig-empty"></div>';
+
+      const rowsHtml = dayRecords
+        .map(
+          (r, i) => `
+          <tr>
+            <td class="center">${i + 1}</td>
+            <td class="mono">${escapeHtml(r.nik)}</td>
+            <td>${escapeHtml(r.driver_name)}</td>
+            <td class="center">Driver</td>
+            <td class="center mono">${escapeHtml(r.start_time)}</td>
+            <td class="center mono">${escapeHtml(r.end_time)}</td>
+            <td class="center mono">${Number(r.total_hours || 0)}</td>
+            <td class="center">${r.user_signature_data ? '✓' : ''}</td>
+            <td class="center mono">#${r.id}</td>
+          </tr>`
+        )
+        .join('');
+
+      const emptyRowsCount = Math.max(0, 4 - dayRecords.length);
+      const fillerHtml = Array.from({ length: emptyRowsCount })
+        .map(
+          () => `
+          <tr>
+            <td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+          </tr>`
+        )
+        .join('');
+
+      const pageBreakClass = pageIdx < dateKeys.length - 1 ? 'page-break' : '';
+
+      return `
+      <div class="spl-page ${pageBreakClass}">
+        <table class="doc-header">
+          <tr>
+            <td class="logo-cell" rowspan="2">
+              <img src="${LOGO_AGM_BASE64}" class="company-logo" alt="PT Antang Gunung Meratus" />
+            </td>
+            <td class="title-cell" colspan="2">
+              <div class="title-main">FORMULIR</div>
+              <div class="title-sub">SURAT PERINTAH LEMBUR HARI KERJA</div>
+            </td>
+          </tr>
+          <tr>
+            <td class="meta-cell">
+              <div><strong>No. Dokumen</strong> : FRM/HR/X-2023/010</div>
+              <div><strong>Tanggal Terbit</strong> : 23 Oktober 2023</div>
+            </td>
+            <td class="meta-cell">
+              <div><strong>Revisi</strong> : 0</div>
+              <div><strong>Level</strong> : 04</div>
+            </td>
+          </tr>
+        </table>
+
+        <table class="info-table">
+          <tr>
+            <td class="info-label">Tanggal SPL</td>
+            <td class="info-val">: ${escapeHtml(formatShortDate(dateKey))} (Site ${escapeHtml(site)})</td>
+          </tr>
+          <tr>
+            <td class="info-label">Departemen</td>
+            <td class="info-val">: ${escapeHtml(departments)}</td>
+          </tr>
+          <tr>
+            <td class="info-label">Hari dan Tanggal Lembur</td>
+            <td class="info-val">: ${escapeHtml(formatIndonesianDayDate(dateKey))}</td>
+          </tr>
+          <tr>
+            <td class="info-label">Uraian Tugas Lembur</td>
+            <td class="info-val">: ${escapeHtml(descriptions)}</td>
+          </tr>
+        </table>
+
+        <div class="intro-line">Memberikan perintah lembur kepada :</div>
+
+        <table class="worker-table">
+          <thead>
+            <tr>
+              <th rowspan="2" style="width:32px;">No</th>
+              <th rowspan="2" style="width:90px;">NIK</th>
+              <th rowspan="2">Nama Pekerja</th>
+              <th rowspan="2" style="width:70px;">Jabatan</th>
+              <th colspan="3">Jam Lembur</th>
+              <th rowspan="2" style="width:65px;">Paraf Pekerja</th>
+              <th rowspan="2" style="width:82px;">No Pengajuan</th>
+            </tr>
+            <tr>
+              <th style="width:65px;">Jam Mulai</th>
+              <th style="width:65px;">Jam Berakhir</th>
+              <th style="width:55px;">Total Jam</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rowsHtml}
+            ${fillerHtml}
+          </tbody>
+        </table>
+
+        <table class="sig-table">
+          <tr>
+            <th>Diketahui Oleh</th>
+            <th>Diketahui Oleh</th>
+            <th>Disetujui Oleh</th>
+            <th>Diketahui Oleh</th>
+          </tr>
+          <tr>
+            <td>
+              <div class="sig-box">${userSigImg}</div>
+              <div class="sig-name">${escapeHtml(userSignedRec.user_signer_name || userSignedRec.requester_name || '....................')}</div>
+              <div class="sig-role">User</div>
+            </td>
+            <td>
+              <div class="sig-box">${supSigImg}</div>
+              <div class="sig-name">${escapeHtml(supSignedRec.supervisor_signer_name || 'Kamila Adhiba')}</div>
+              <div class="sig-role">Supervisor</div>
+            </td>
+            <td>
+              <div class="sig-box">${suptSigImg}</div>
+              <div class="sig-name">${escapeHtml(suptSignedRec.superintendent_signer_name || 'Ari Susanto')}</div>
+              <div class="sig-role">Superintendent</div>
+            </td>
+            <td>
+              <div class="sig-box"><div class="sig-empty"></div></div>
+              <div class="sig-name">....................</div>
+              <div class="sig-role">HC Sect. Head</div>
+            </td>
+          </tr>
+        </table>
+      </div>`;
+    })
+    .join('');
+
+  const html = `<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Form Report SPL Harian ${escapeHtml(site)} (${escapeHtml(startDate)} s/d ${escapeHtml(endDate)})</title>
+  <style>
+    @page { size: A4 portrait; margin: 14mm; }
+    * { box-sizing: border-box; }
+    body { font-family: Arial, Helvetica, sans-serif; color: #111827; margin: 0; padding: 0; font-size: 11px; }
+    .spl-page { width: 100%; }
+    .page-break { page-break-after: always; }
+    table { width: 100%; border-collapse: collapse; }
+    .doc-header td { border: 1px solid #111827; padding: 6px 8px; }
+    .logo-cell { width: 28%; text-align: center; vertical-align: middle; }
+    .company-logo { max-width: 150px; max-height: 58px; object-fit: contain; }
+    .title-cell { background: #56b4e9; text-align: center; color: #0f172a; padding: 10px 8px; }
+    .title-main { font-size: 13px; font-weight: 700; letter-spacing: 0.4px; }
+    .title-sub { font-size: 13px; font-weight: 700; margin-top: 2px; }
+    .meta-cell { font-size: 10px; line-height: 1.5; width: 36%; }
+    .info-table { margin-top: 12px; }
+    .info-table td { padding: 3px 4px; font-size: 11px; vertical-align: top; }
+    .info-label { width: 165px; font-weight: 600; }
+    .intro-line { margin-top: 10px; margin-bottom: 6px; font-size: 11px; }
+    .worker-table th, .worker-table td { border: 1px solid #111827; padding: 5px 6px; font-size: 10.5px; }
+    .worker-table th { background: #f8fafc; font-weight: 700; text-align: center; }
+    .center { text-align: center; }
+    .mono { font-family: 'Courier New', monospace; }
+    .sig-table { margin-top: 14px; width: 88%; }
+    .sig-table th, .sig-table td { border: 1px solid #111827; width: 25%; text-align: center; padding: 5px; }
+    .sig-table th { font-size: 10.5px; font-weight: 700; background: #f8fafc; }
+    .sig-box { height: 64px; display: flex; align-items: center; justify-content: center; }
+    .sig-img { max-height: 58px; max-width: 115px; object-fit: contain; }
+    .sig-empty { height: 58px; }
+    .sig-name { font-size: 10.5px; font-weight: 600; border-bottom: 1px dotted #475569; padding-bottom: 2px; margin: 2px 6px 3px; }
+    .sig-role { font-size: 10px; font-weight: 700; }
+  </style>
+</head>
+<body>
+  ${pagesHtml}
+  <script>
+    window.onload = function() {
+      setTimeout(function() { window.print(); }, 250);
+    };
+  </script>
+</body>
+</html>`;
+
+  const printWin = window.open('', '_blank', 'width=960,height=720');
+  if (!printWin) return false;
+  printWin.document.open();
+  printWin.document.write(html);
+  printWin.document.close();
+  return true;
+}

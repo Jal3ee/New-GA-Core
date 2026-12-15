@@ -1,11 +1,14 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { toast } from 'sonner';
 import {
   Clock, Users, RefreshCw, Plus, Trash2, Edit2, Copy, ExternalLink,
-  Smartphone, Search, CheckCircle2, AlertTriangle, XCircle, X, MessageCircle
+  Smartphone, Search, CheckCircle2, AlertTriangle, XCircle, X, MessageCircle,
+  Download, FileSpreadsheet, FileText, PenTool, Upload, Eraser, Check
 } from 'lucide-react';
 import CustomSelect from '../../components/ui/CustomSelect';
 import { copyToClipboard } from '../../utils/clipboard';
+import { exportSplRekapExcel, exportSplDailyFormReport } from '../../utils/splExport';
+import { useAuth } from '../../context/AuthContext';
 
 const SITES = ['LBCT', 'IDMG'];
 const MONTHS = [
@@ -57,8 +60,8 @@ function formatStatusBadge(row) {
   }
   const stageMap = {
     user: 'Open • TTD User (1/3)',
-    supervisor: 'Open • TTD Supervisor (2/3)',
-    superintendent: 'Open • TTD Superintendent (3/3)'
+    supervisor: 'Open • Approval Supervisor (2/3)',
+    superintendent: 'Open • Approval Superintendent (3/3)'
   };
   return {
     label: stageMap[row.current_stage] || 'Open',
@@ -68,6 +71,7 @@ function formatStatusBadge(row) {
 }
 
 export default function SplRekapPage() {
+  const { user } = useAuth();
   const now = new Date();
   const [selectedSite, setSelectedSite] = useState('LBCT');
   const [selectedMonth, setSelectedMonth] = useState(now.getMonth() + 1);
@@ -75,7 +79,9 @@ export default function SplRekapPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [records, setRecords] = useState([]);
   const [drivers, setDrivers] = useState([]);
+  const [signers, setSigners] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [reviewingId, setReviewingId] = useState(null);
   const [page, setPage] = useState(1);
   const pageSize = 15;
 
@@ -91,6 +97,34 @@ export default function SplRekapPage() {
     is_active: true
   });
   const [savingDriver, setSavingDriver] = useState(false);
+
+  // Download Range Modal
+  const defaultMonthStr = String(now.getMonth() + 1).padStart(2, '0');
+  const firstDayOfMonth = `${now.getFullYear()}-${defaultMonthStr}-01`;
+  const todayStr = now.toISOString().slice(0, 10);
+  const [isExportModalOpen, setIsExportModalOpen] = useState(false);
+  const [exportRange, setExportRange] = useState({ startDate: firstDayOfMonth, endDate: todayStr });
+  const [exportingType, setExportingType] = useState('');
+
+  // Review (Revise/Reject) Modal
+  const [reviewModal, setReviewModal] = useState({ open: false, row: null, action: 'revise', reason: '' });
+
+  // Signer TTD Settings Modal
+  const [isSignerModalOpen, setIsSignerModalOpen] = useState(false);
+  const [activeSignerRole, setActiveSignerRole] = useState('supervisor');
+  const [signerNameInput, setSignerNameInput] = useState('Kamila Adhiba');
+  const [signerSigMode, setSignerSigMode] = useState('canvas');
+  const [signerUploadedSig, setSignerUploadedSig] = useState('');
+  const [signerHasDrawn, setSignerHasDrawn] = useState(false);
+  const [savingSigner, setSavingSigner] = useState(false);
+  const canvasRef = useRef(null);
+  const isDrawingRef = useRef(false);
+
+  const actorName = String(user?.nama || user?.name || '').trim();
+  const actorNik = String(user?.nik || '').trim();
+  const actorRole = String(user?.role || '').toLowerCase().trim();
+  const canApproveSupervisor = /kamila\s+adhiba/i.test(actorName) || actorNik === '0262210036' || actorRole === 'admin';
+  const canApproveSuperintendent = /ari\s+susanto/i.test(actorName) || actorNik === '0242310006' || actorRole === 'admin';
 
   const loadRecords = useCallback(async () => {
     setLoading(true);
@@ -122,6 +156,18 @@ export default function SplRekapPage() {
     }
   }, []);
 
+  const loadSigners = useCallback(async () => {
+    try {
+      const res = await fetch('/api/spl/signers', { headers: getAuthHeaders() });
+      const json = await res.json();
+      if (json.ok && Array.isArray(json.data)) {
+        setSigners(json.data);
+      }
+    } catch {
+      // ignore silent
+    }
+  }, []);
+
   useEffect(() => {
     loadRecords();
     setPage(1);
@@ -129,7 +175,8 @@ export default function SplRekapPage() {
 
   useEffect(() => {
     loadDrivers();
-  }, [loadDrivers]);
+    loadSigners();
+  }, [loadDrivers, loadSigners]);
 
   const filteredRecords = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
@@ -163,7 +210,7 @@ export default function SplRekapPage() {
     const url = `${window.location.origin}/spl-approval/${row.approval_token}`;
     const ok = await copyToClipboard(url);
     if (ok) {
-      toast.success('Link TTD SPL disalin ke clipboard');
+      toast.success('Link TTD User disalin ke clipboard');
     } else {
       toast.error('Gagal menyalin otomatis');
     }
@@ -171,22 +218,68 @@ export default function SplRekapPage() {
 
   const handleShareWa = (row) => {
     const url = `${window.location.origin}/spl-approval/${row.approval_token}`;
-    const stageText =
-      row.current_stage === 'user'
-        ? 'User'
-        : row.current_stage === 'supervisor'
-          ? 'Supervisor'
-          : row.current_stage === 'superintendent'
-            ? 'Superintendent'
-            : 'Terkait';
     const text =
       `*SURAT PERINTAH LEMBUR (SPL) - ${row.site}*\n` +
+      `Halo *${row.requester_name}*,\n` +
       `Driver: ${row.driver_name} (${row.nik})\n` +
       `Tanggal: ${row.spl_date}\n` +
       `Jam: ${row.start_time} - ${row.end_time} (${row.total_hours} Jam)\n` +
       `Tugas: ${row.description || '-'}\n\n` +
-      `Mohon TTD persetujuan *${stageText}* melalui tautan berikut:\n${url}`;
+      `Mohon TTD persetujuan *User* melalui tautan berikut:\n${url}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+  };
+
+  const handleApproveWeb = async (row) => {
+    setReviewingId(row.id);
+    try {
+      const res = await fetch(`/api/spl/records/${row.id}/review`, {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ action: 'approve' })
+      });
+      const json = await res.json();
+      if (!res.ok || !json.ok) {
+        throw new Error(json?.error || 'Gagal menyetujui SPL');
+      }
+      toast.success(
+        row.current_stage === 'supervisor'
+          ? 'Disetujui Supervisor & TTD Kamila Adhiba ditempel otomatis'
+          : 'Disetujui Superintendent & TTD Ari Susanto ditempel otomatis'
+      );
+      loadRecords();
+    } catch (err) {
+      toast.error(err.message || 'Gagal menyetujui SPL');
+    } finally {
+      setReviewingId(null);
+    }
+  };
+
+  const handleSubmitReviewReason = async (e) => {
+    e.preventDefault();
+    if (!reviewModal.row) return;
+    if (!reviewModal.reason.trim()) {
+      toast.error(reviewModal.action === 'revise' ? 'Catatan revisi wajib diisi' : 'Alasan penolakan wajib diisi');
+      return;
+    }
+    setReviewingId(reviewModal.row.id);
+    try {
+      const res = await fetch(`/api/spl/records/${reviewModal.row.id}/review`, {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ action: reviewModal.action, reason: reviewModal.reason.trim() })
+      });
+      const json = await res.json();
+      if (!res.ok || !json.ok) {
+        throw new Error(json?.error || 'Gagal memproses SPL');
+      }
+      toast.success(reviewModal.action === 'revise' ? 'SPL dikembalikan untuk revisi' : 'SPL ditolak');
+      setReviewModal({ open: false, row: null, action: 'revise', reason: '' });
+      loadRecords();
+    } catch (err) {
+      toast.error(err.message || 'Gagal memproses SPL');
+    } finally {
+      setReviewingId(null);
+    }
   };
 
   const handleDeleteRecord = async (id) => {
@@ -202,6 +295,175 @@ export default function SplRekapPage() {
       loadRecords();
     } catch (err) {
       toast.error(err.message || 'Gagal menghapus data SPL');
+    }
+  };
+
+  const handleDownloadRange = async (type) => {
+    if (!exportRange.startDate || !exportRange.endDate) {
+      toast.error('Pilih tanggal mulai dan tanggal akhir');
+      return;
+    }
+    if (exportRange.startDate > exportRange.endDate) {
+      toast.error('Tanggal mulai tidak boleh melebihi tanggal akhir');
+      return;
+    }
+    setExportingType(type);
+    try {
+      const includeSig = type === 'pdf' ? '&include_signatures=1' : '';
+      const res = await fetch(
+        `/api/spl/records?site=${encodeURIComponent(selectedSite)}&start_date=${encodeURIComponent(exportRange.startDate)}&end_date=${encodeURIComponent(exportRange.endDate)}${includeSig}`,
+        { headers: getAuthHeaders() }
+      );
+      const json = await res.json();
+      if (!res.ok || !json.ok) throw new Error(json?.error || 'Gagal mengambil data SPL');
+      const data = Array.isArray(json.data) ? json.data : [];
+      if (data.length === 0) {
+        toast.error(`Tidak ada data SPL site ${selectedSite} pada rentang tanggal tersebut.`);
+        return;
+      }
+      if (type === 'excel') {
+        exportSplRekapExcel({
+          records: data,
+          site: selectedSite,
+          startDate: exportRange.startDate,
+          endDate: exportRange.endDate
+        });
+        toast.success('File Excel rekap SPL berhasil diunduh');
+      } else {
+        const opened = exportSplDailyFormReport({
+          records: data,
+          site: selectedSite,
+          startDate: exportRange.startDate,
+          endDate: exportRange.endDate
+        });
+        if (!opened) {
+          toast.error('Pop-up diblokir browser. Izinkan pop-up untuk mencetak form PDF.');
+        }
+      }
+    } catch (err) {
+      toast.error(err.message || 'Gagal mengekspor data SPL');
+    } finally {
+      setExportingType('');
+    }
+  };
+
+  // Signer TTD Canvas handlers
+  const selectSignerRole = (roleKey) => {
+    setActiveSignerRole(roleKey);
+    const found = signers.find((s) => s.role_key === roleKey);
+    setSignerNameInput(found?.signer_name || (roleKey === 'supervisor' ? 'Kamila Adhiba' : 'Ari Susanto'));
+    setSignerUploadedSig('');
+    setSignerHasDrawn(false);
+    if (canvasRef.current) {
+      const ctx = canvasRef.current.getContext('2d');
+      ctx.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
+    }
+  };
+
+  const getCoords = (e) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return { x: 0, y: 0 };
+    const rect = canvas.getBoundingClientRect();
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    return {
+      x: ((clientX - rect.left) * canvas.width) / rect.width,
+      y: ((clientY - rect.top) * canvas.height) / rect.height
+    };
+  };
+
+  const startDraw = (e) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const { x, y } = getCoords(e);
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineWidth = 2.5;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#0f172a';
+    isDrawingRef.current = true;
+  };
+
+  const moveDraw = (e) => {
+    if (!isDrawingRef.current || !canvasRef.current) return;
+    const ctx = canvasRef.current.getContext('2d');
+    const { x, y } = getCoords(e);
+    ctx.lineTo(x, y);
+    ctx.stroke();
+    setSignerHasDrawn(true);
+  };
+
+  const endDraw = () => {
+    isDrawingRef.current = false;
+  };
+
+  const handleUploadSignerPhoto = (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      toast.error('File harus berupa gambar');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 900;
+        const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        setSignerUploadedSig(canvas.toDataURL('image/jpeg', 0.82));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleSaveSignerProfile = async (e) => {
+    e.preventDefault();
+    let signatureData = '';
+    if (signerSigMode === 'canvas') {
+      if (!signerHasDrawn || !canvasRef.current) {
+        toast.error('Gambar tanda tangan di canvas terlebih dahulu');
+        return;
+      }
+      signatureData = canvasRef.current.toDataURL('image/png');
+    } else {
+      if (!signerUploadedSig) {
+        toast.error('Upload foto tanda tangan terlebih dahulu');
+        return;
+      }
+      signatureData = signerUploadedSig;
+    }
+
+    setSavingSigner(true);
+    try {
+      const res = await fetch(`/api/spl/signers/${activeSignerRole}`, {
+        method: 'PUT',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({
+          signer_name: signerNameInput.trim(),
+          signature_data: signatureData
+        })
+      });
+      const json = await res.json();
+      if (!res.ok || !json.ok) throw new Error(json?.error || 'Gagal menyimpan TTD pejabat');
+      toast.success(`TTD default ${signerNameInput} berhasil disimpan`);
+      setSignerUploadedSig('');
+      setSignerHasDrawn(false);
+      loadSigners();
+    } catch (err) {
+      toast.error(err.message || 'Gagal menyimpan TTD pejabat');
+    } finally {
+      setSavingSigner(false);
     }
   };
 
@@ -261,6 +523,7 @@ export default function SplRekapPage() {
   };
 
   const yearOptions = [2024, 2025, 2026, 2027].map((y) => ({ value: y, label: String(y) }));
+  const currentSavedSigner = signers.find((s) => s.role_key === activeSignerRole);
 
   return (
     <div className="space-y-6">
@@ -282,6 +545,25 @@ export default function SplRekapPage() {
             Buka PWA SPL
             <ExternalLink className="w-3.5 h-3.5 text-[var(--muted-foreground)]" />
           </a>
+          <button
+            type="button"
+            onClick={() => {
+              selectSignerRole('supervisor');
+              setIsSignerModalOpen(true);
+            }}
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--card)] text-xs font-semibold text-[var(--foreground)] hover:bg-[var(--muted)] transition-colors cursor-pointer"
+          >
+            <PenTool className="w-4 h-4 text-[var(--primary)]" />
+            TTD Pejabat
+          </button>
+          <button
+            type="button"
+            onClick={() => setIsExportModalOpen(true)}
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--card)] text-xs font-semibold text-[var(--foreground)] hover:bg-[var(--muted)] transition-colors cursor-pointer"
+          >
+            <Download className="w-4 h-4 text-[var(--primary)]" />
+            Download Report
+          </button>
           <button
             type="button"
             onClick={() => {
@@ -307,7 +589,6 @@ export default function SplRekapPage() {
       {/* Filter Bar */}
       <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 shadow-2xs">
         <div className="flex flex-wrap items-center gap-2.5">
-          {/* Site Switcher: ONLY IDMG & LBCT */}
           <div className="inline-flex rounded-xl bg-[var(--muted)] p-1 border border-[var(--border)]">
             {SITES.map((s) => (
               <button
@@ -417,6 +698,10 @@ export default function SplRekapPage() {
                 pagedRecords.map((row, idx) => {
                   const st = formatStatusBadge(row);
                   const StatusIcon = st.icon;
+                  const isSupStage = row.status === 'open' && row.current_stage === 'supervisor';
+                  const isSuptStage = row.status === 'open' && row.current_stage === 'superintendent';
+                  const canAct = (isSupStage && canApproveSupervisor) || (isSuptStage && canApproveSuperintendent);
+
                   return (
                     <tr key={row.id} className="hover:bg-[var(--muted)]/20 transition-colors">
                       <td className="py-3 px-3.5 font-mono text-[var(--muted-foreground)]">
@@ -452,22 +737,60 @@ export default function SplRekapPage() {
                       </td>
                       <td className="py-3 px-3.5 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => handleCopyLink(row)}
-                            title="Salin Link TTD"
-                            className="p-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--muted)] text-[var(--foreground)] cursor-pointer"
-                          >
-                            <Copy className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleShareWa(row)}
-                            title="Kirim Link via WhatsApp"
-                            className="p-1.5 rounded-lg border border-[var(--border)] hover:bg-emerald-500/10 text-emerald-600 cursor-pointer"
-                          >
-                            <MessageCircle className="w-3.5 h-3.5" />
-                          </button>
+                          {row.status === 'open' && row.current_stage === 'user' && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => handleCopyLink(row)}
+                                title="Salin Link TTD User"
+                                className="p-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--muted)] text-[var(--foreground)] cursor-pointer"
+                              >
+                                <Copy className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleShareWa(row)}
+                                title="Kirim Link User via WhatsApp"
+                                className="p-1.5 rounded-lg border border-[var(--border)] hover:bg-emerald-500/10 text-emerald-600 cursor-pointer"
+                              >
+                                <MessageCircle className="w-3.5 h-3.5" />
+                              </button>
+                            </>
+                          )}
+
+                          {canAct && (
+                            <>
+                              <button
+                                type="button"
+                                disabled={reviewingId === row.id}
+                                onClick={() => handleApproveWeb(row)}
+                                title={isSupStage ? 'Approve Supervisor (Kamila Adhiba)' : 'Approve Superintendent (Ari Susanto)'}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-semibold hover:bg-emerald-700 disabled:opacity-50 cursor-pointer"
+                              >
+                                <Check className="w-3 h-3" />
+                                Approve
+                              </button>
+                              <button
+                                type="button"
+                                disabled={reviewingId === row.id}
+                                onClick={() => setReviewModal({ open: true, row, action: 'revise', reason: '' })}
+                                title="Minta Revisi"
+                                className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-700 text-[11px] font-semibold hover:bg-amber-500/20 cursor-pointer"
+                              >
+                                Revisi
+                              </button>
+                              <button
+                                type="button"
+                                disabled={reviewingId === row.id}
+                                onClick={() => setReviewModal({ open: true, row, action: 'reject', reason: '' })}
+                                title="Tolak SPL"
+                                className="p-1.5 rounded-lg border border-rose-500/30 bg-rose-500/10 text-rose-600 hover:bg-rose-500/20 cursor-pointer"
+                              >
+                                <XCircle className="w-3.5 h-3.5" />
+                              </button>
+                            </>
+                          )}
+
                           <button
                             type="button"
                             onClick={() => handleDeleteRecord(row.id)}
@@ -513,6 +836,263 @@ export default function SplRekapPage() {
           </div>
         )}
       </div>
+
+      {/* Centered Modal Card: Download Report Range (Excel & Daily Form PDF) */}
+      {isExportModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
+          <div className="w-full max-w-md bg-[var(--card)] border border-[var(--border)] rounded-2xl shadow-xl overflow-hidden">
+            <div className="px-5 py-4 border-b border-[var(--border)] flex items-center justify-between">
+              <h2 className="text-base font-bold font-display">Download Report SPL ({selectedSite})</h2>
+              <button
+                type="button"
+                onClick={() => setIsExportModalOpen(false)}
+                className="p-1.5 rounded-lg hover:bg-[var(--muted)] text-[var(--muted-foreground)] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-5 space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold mb-1">Dari Tanggal *</label>
+                  <input
+                    type="date"
+                    value={exportRange.startDate}
+                    onChange={(e) => setExportRange({ ...exportRange, startDate: e.target.value })}
+                    className="w-full px-3 py-2 text-xs bg-[var(--background)] border border-[var(--border)] rounded-xl font-mono outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold mb-1">Sampai Tanggal *</label>
+                  <input
+                    type="date"
+                    value={exportRange.endDate}
+                    onChange={(e) => setExportRange({ ...exportRange, endDate: e.target.value })}
+                    className="w-full px-3 py-2 text-xs bg-[var(--background)] border border-[var(--border)] rounded-xl font-mono outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2.5 pt-1">
+                <button
+                  type="button"
+                  disabled={Boolean(exportingType)}
+                  onClick={() => handleDownloadRange('excel')}
+                  className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center justify-center gap-2 hover:bg-emerald-700 disabled:opacity-50 cursor-pointer"
+                >
+                  <FileSpreadsheet className="w-4 h-4" />
+                  {exportingType === 'excel' ? 'Menyiapkan Excel...' : 'Download Rekap Excel (.xlsx)'}
+                </button>
+                <button
+                  type="button"
+                  disabled={Boolean(exportingType)}
+                  onClick={() => handleDownloadRange('pdf')}
+                  className="w-full py-2.5 px-4 rounded-xl bg-[var(--primary)] text-white text-xs font-bold flex items-center justify-center gap-2 hover:opacity-90 disabled:opacity-50 cursor-pointer"
+                >
+                  <FileText className="w-4 h-4" />
+                  {exportingType === 'pdf' ? 'Menyiapkan Form...' : 'Download Form Report Harian + TTD (PDF)'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Centered Modal Card: Pengaturan TTD Pejabat (Kamila Adhiba & Ari Susanto) */}
+      {isSignerModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
+          <div className="w-full max-w-lg bg-[var(--card)] border border-[var(--border)] rounded-2xl shadow-xl overflow-hidden max-h-[90vh] flex flex-col">
+            <div className="px-5 py-4 border-b border-[var(--border)] flex items-center justify-between">
+              <h2 className="text-base font-bold font-display">Pengaturan TTD Pejabat SPL</h2>
+              <button
+                type="button"
+                onClick={() => setIsSignerModalOpen(false)}
+                className="p-1.5 rounded-lg hover:bg-[var(--muted)] text-[var(--muted-foreground)] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form onSubmit={handleSaveSignerProfile} className="p-5 overflow-y-auto space-y-4">
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => selectSignerRole('supervisor')}
+                  className={`py-2.5 px-3 rounded-xl border text-xs font-bold cursor-pointer ${
+                    activeSignerRole === 'supervisor'
+                      ? 'bg-[var(--primary)] text-white border-[var(--primary)]'
+                      : 'bg-[var(--background)] border-[var(--border)]'
+                  }`}
+                >
+                  Supervisor (Kamila Adhiba)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => selectSignerRole('superintendent')}
+                  className={`py-2.5 px-3 rounded-xl border text-xs font-bold cursor-pointer ${
+                    activeSignerRole === 'superintendent'
+                      ? 'bg-[var(--primary)] text-white border-[var(--primary)]'
+                      : 'bg-[var(--background)] border-[var(--border)]'
+                  }`}
+                >
+                  Superintendent (Ari Susanto)
+                </button>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold mb-1">Nama Pejabat</label>
+                <input
+                  type="text"
+                  value={signerNameInput}
+                  onChange={(e) => setSignerNameInput(e.target.value)}
+                  className="w-full px-3 py-2 text-xs bg-[var(--background)] border border-[var(--border)] rounded-xl outline-none"
+                />
+              </div>
+
+              {currentSavedSigner?.signature_data && (
+                <div className="bg-[var(--muted)]/30 border border-[var(--border)] rounded-xl p-3">
+                  <span className="text-[11px] font-semibold text-[var(--muted-foreground)] block mb-1.5">
+                    TTD Tersimpan Saat Ini:
+                  </span>
+                  <img
+                    src={currentSavedSigner.signature_data}
+                    alt="TTD Tersimpan"
+                    className="max-h-20 bg-white rounded-lg p-1.5 border border-[var(--border)] object-contain"
+                  />
+                </div>
+              )}
+
+              <div className="flex rounded-xl bg-[var(--muted)] p-1 border border-[var(--border)]">
+                <button
+                  type="button"
+                  onClick={() => setSignerSigMode('canvas')}
+                  className={`flex-1 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
+                    signerSigMode === 'canvas' ? 'bg-[var(--card)] text-[var(--primary)] shadow-2xs' : 'text-[var(--muted-foreground)]'
+                  }`}
+                >
+                  <PenTool className="w-3.5 h-3.5" /> Gambar Canvas
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSignerSigMode('upload')}
+                  className={`flex-1 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
+                    signerSigMode === 'upload' ? 'bg-[var(--card)] text-[var(--primary)] shadow-2xs' : 'text-[var(--muted-foreground)]'
+                  }`}
+                >
+                  <Upload className="w-3.5 h-3.5" /> Upload Foto TTD
+                </button>
+              </div>
+
+              {signerSigMode === 'canvas' ? (
+                <div className="space-y-2">
+                  <div className="border-2 border-dashed border-[var(--border)] rounded-xl bg-white overflow-hidden touch-none">
+                    <canvas
+                      ref={canvasRef}
+                      width={460}
+                      height={160}
+                      onMouseDown={startDraw}
+                      onMouseMove={moveDraw}
+                      onMouseUp={endDraw}
+                      onMouseLeave={endDraw}
+                      onTouchStart={startDraw}
+                      onTouchMove={moveDraw}
+                      onTouchEnd={endDraw}
+                      className="w-full h-40 cursor-crosshair block"
+                    />
+                  </div>
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!canvasRef.current) return;
+                        canvasRef.current.getContext('2d').clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
+                        setSignerHasDrawn(false);
+                      }}
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer"
+                    >
+                      <Eraser className="w-3.5 h-3.5" /> Hapus Coretan
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <label className="flex flex-col items-center justify-center border-2 border-dashed border-[var(--border)] rounded-xl p-5 cursor-pointer hover:bg-[var(--muted)]/30">
+                    <Upload className="w-6 h-6 text-[var(--primary)] mb-1.5" />
+                    <span className="text-xs font-semibold">Pilih Foto Tanda Tangan</span>
+                    <input type="file" accept="image/*" onChange={handleUploadSignerPhoto} className="hidden" />
+                  </label>
+                  {signerUploadedSig && (
+                    <img src={signerUploadedSig} alt="Preview TTD" className="max-h-28 mx-auto bg-white rounded-lg p-2 border border-[var(--border)] object-contain" />
+                  )}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={savingSigner}
+                className="w-full py-2.5 rounded-xl bg-[var(--primary)] text-white text-xs font-bold hover:opacity-90 disabled:opacity-50 cursor-pointer"
+              >
+                {savingSigner ? 'Menyimpan...' : 'Simpan TTD Default Pejabat'}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Centered Modal Card: Revisi / Tolak */}
+      {reviewModal.open && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
+          <div className="w-full max-w-md bg-[var(--card)] border border-[var(--border)] rounded-2xl shadow-xl overflow-hidden">
+            <div className="px-5 py-4 border-b border-[var(--border)] flex items-center justify-between">
+              <h2 className="text-base font-bold font-display">
+                {reviewModal.action === 'revise' ? 'Minta Revisi SPL' : 'Tolak SPL'}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setReviewModal({ open: false, row: null, action: 'revise', reason: '' })}
+                className="p-1.5 rounded-lg hover:bg-[var(--muted)] text-[var(--muted-foreground)] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form onSubmit={handleSubmitReviewReason} className="p-5 space-y-4">
+              <div className="text-xs text-[var(--muted-foreground)]">
+                Driver: <strong className="text-[var(--foreground)]">{reviewModal.row?.driver_name}</strong> ({reviewModal.row?.spl_date})
+              </div>
+              <div>
+                <label className="block text-xs font-semibold mb-1">
+                  {reviewModal.action === 'revise' ? 'Catatan Revisi *' : 'Alasan Penolakan *'}
+                </label>
+                <textarea
+                  rows={3}
+                  required
+                  value={reviewModal.reason}
+                  onChange={(e) => setReviewModal({ ...reviewModal, reason: e.target.value })}
+                  placeholder="Tuliskan catatan secara jelas..."
+                  className="w-full px-3 py-2 text-xs bg-[var(--background)] border border-[var(--border)] rounded-xl outline-none resize-none"
+                />
+              </div>
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setReviewModal({ open: false, row: null, action: 'revise', reason: '' })}
+                  className="px-4 py-2 rounded-xl border border-[var(--border)] text-xs font-semibold cursor-pointer"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={Boolean(reviewingId)}
+                  className={`px-4 py-2 rounded-xl text-white text-xs font-bold cursor-pointer ${
+                    reviewModal.action === 'revise' ? 'bg-amber-600' : 'bg-rose-600'
+                  }`}
+                >
+                  {reviewModal.action === 'revise' ? 'Kirim Revisi' : 'Tolak SPL'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Centered Modal Card: Kelola Driver SPL */}
       {isDriverModalOpen && (

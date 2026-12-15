@@ -316,33 +316,12 @@ export default function SplApprovalPage() {
           </div>
 
           {record.status === 'open' && (record.current_stage === 'supervisor' || record.current_stage === 'superintendent') && (
-            <div className="mt-3 pt-3 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-2">
-              <span className="text-[11px] text-[var(--muted-foreground)]">
-                Teruskan link ini ke <strong>{currentStageLabel}</strong>:
-              </span>
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={async () => {
-                    const ok = await copyToClipboard(window.location.href);
-                    if (ok) {
-                      toast.success('Link disalin');
-                    } else {
-                      toast.error('Gagal menyalin link');
-                    }
-                  }}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[var(--border)] text-[11px] font-semibold cursor-pointer"
-                >
-                  <Copy className="w-3 h-3" /> Salin
-                </button>
-                <button
-                  type="button"
-                  onClick={handleShareNextWa}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-semibold cursor-pointer"
-                >
-                  <MessageCircle className="w-3 h-3" /> Kirim WA
-                </button>
-              </div>
+            <div className="mt-3 pt-3 border-t border-[var(--border)] text-xs text-[var(--muted-foreground)]">
+              Tanda tangan User telah tercatat. Tahap persetujuan{' '}
+              <strong className="text-[var(--foreground)]">
+                {record.current_stage === 'supervisor' ? 'Supervisor (Kamila Adhiba)' : 'Superintendent (Ari Susanto)'}
+              </strong>{' '}
+              diproses langsung melalui sistem web GA Core.
             </div>
           )}
         </div>
@@ -373,8 +352,8 @@ export default function SplApprovalPage() {
           </div>
         )}
 
-        {/* Active Signing Card */}
-        {record.status === 'open' && (
+        {/* Active Signing Card (Public link is strictly for User stage) */}
+        {record.status === 'open' && record.current_stage === 'user' && (
           <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 space-y-4 shadow-2xs">
             <div className="flex items-center gap-2">
               <Clock className="w-4 h-4 text-[var(--primary)]" />
