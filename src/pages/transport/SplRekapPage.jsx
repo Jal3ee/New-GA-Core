@@ -5,6 +5,7 @@ import {
   Smartphone, Search, CheckCircle2, AlertTriangle, XCircle, X, MessageCircle
 } from 'lucide-react';
 import CustomSelect from '../../components/ui/CustomSelect';
+import { copyToClipboard } from '../../utils/clipboard';
 
 const SITES = ['LBCT', 'IDMG'];
 const MONTHS = [
@@ -158,10 +159,14 @@ export default function SplRekapPage() {
     };
   }, [filteredRecords]);
 
-  const handleCopyLink = (row) => {
+  const handleCopyLink = async (row) => {
     const url = `${window.location.origin}/spl-approval/${row.approval_token}`;
-    navigator.clipboard?.writeText(url);
-    toast.success('Link TTD SPL disalin ke clipboard');
+    const ok = await copyToClipboard(url);
+    if (ok) {
+      toast.success('Link TTD SPL disalin ke clipboard');
+    } else {
+      toast.error('Gagal menyalin otomatis');
+    }
   };
 
   const handleShareWa = (row) => {

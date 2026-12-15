@@ -5,6 +5,7 @@ import {
   CheckCircle2, XCircle, AlertTriangle, PenTool, Upload, Eraser,
   Clock, Copy, MessageCircle, Loader2
 } from 'lucide-react';
+import { copyToClipboard } from '../../utils/clipboard';
 
 const STAGES = [
   { key: 'user', label: 'User' },
@@ -322,9 +323,13 @@ export default function SplApprovalPage() {
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
-                  onClick={() => {
-                    navigator.clipboard?.writeText(window.location.href);
-                    toast.success('Link disalin');
+                  onClick={async () => {
+                    const ok = await copyToClipboard(window.location.href);
+                    if (ok) {
+                      toast.success('Link disalin');
+                    } else {
+                      toast.error('Gagal menyalin link');
+                    }
                   }}
                   className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[var(--border)] text-[11px] font-semibold cursor-pointer"
                 >

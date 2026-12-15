@@ -2,9 +2,10 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { toast } from 'sonner';
 import {
   Clock, Send, CheckCircle2, Copy, MessageCircle, RotateCcw,
-  UserCheck, MapPin, Calendar
+  UserCheck, MapPin, Calendar, ExternalLink
 } from 'lucide-react';
 import CustomSelect from '../../components/ui/CustomSelect';
+import { copyToClipboard } from '../../utils/clipboard';
 
 const SITES = ['LBCT', 'IDMG'];
 
@@ -113,10 +114,14 @@ export default function SplDriverPwaPage() {
     ? `${window.location.origin}/spl-approval/${submittedRecord.approval_token}`
     : '';
 
-  const handleCopy = () => {
+  const handleCopy = async () => {
     if (!approvalUrl) return;
-    navigator.clipboard?.writeText(approvalUrl);
-    toast.success('Link TTD SPL disalin');
+    const ok = await copyToClipboard(approvalUrl);
+    if (ok) {
+      toast.success('Link TTD SPL disalin');
+    } else {
+      toast.error('Gagal menyalin otomatis, silakan salin link secara manual');
+    }
   };
 
   const handleSendWa = () => {
@@ -196,6 +201,15 @@ export default function SplDriverPwaPage() {
               <Copy className="w-4 h-4" />
               Salin Link TTD
             </button>
+            <a
+              href={approvalUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full py-2.5 px-4 rounded-xl border border-[var(--border)] bg-[var(--card)] text-[var(--primary)] text-xs font-semibold flex items-center justify-center gap-2 hover:bg-[var(--muted)] transition-colors"
+            >
+              <ExternalLink className="w-4 h-4" />
+              Buka Halaman Approval & TTD
+            </a>
             <button
               type="button"
               onClick={handleReset}
