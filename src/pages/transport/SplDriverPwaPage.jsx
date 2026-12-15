@@ -111,7 +111,14 @@ export default function SplDriverPwaPage() {
   };
 
   const approvalUrl = submittedRecord
-    ? `${window.location.origin}/spl-approval/${submittedRecord.approval_token}`
+    ? (() => {
+        const { protocol, hostname, port, origin } = window.location;
+        const isRawIpv4 = /^\d{1,3}(\.\d{1,3}){3}$/.test(hostname);
+        const base = isRawIpv4
+          ? `${protocol}//${hostname.replace(/\./g, '-')}.sslip.io${port ? `:${port}` : ''}`
+          : origin;
+        return `${base}/spl-approval/${submittedRecord.approval_token}`;
+      })()
     : '';
 
   const handleCopy = async () => {

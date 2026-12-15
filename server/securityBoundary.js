@@ -10,6 +10,8 @@ export function registerSecurityBoundary(app,{authenticateToken,requireRole}) {
       'https://ga-core-seven.vercel.app',
       'http://43.157.224.125',
       'https://43.157.224.125',
+      'http://43-157-224-125.sslip.io',
+      'https://43-157-224-125.sslip.io',
       'http://43.157.224.125:3001',
       ...(hostOrigin?[hostOrigin]:[]),
       ...(process.env.ALLOWED_ORIGINS?process.env.ALLOWED_ORIGINS.split(',').map(s=>s.trim()):[]),

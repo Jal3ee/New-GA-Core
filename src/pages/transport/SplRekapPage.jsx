@@ -250,8 +250,17 @@ export default function SplRekapPage() {
     };
   }, [filteredRecords]);
 
+  const getApprovalUrl = (token) => {
+    const { protocol, hostname, port, origin } = window.location;
+    const isRawIpv4 = /^\d{1,3}(\.\d{1,3}){3}$/.test(hostname);
+    const base = isRawIpv4
+      ? `${protocol}//${hostname.replace(/\./g, '-')}.sslip.io${port ? `:${port}` : ''}`
+      : origin;
+    return `${base}/spl-approval/${token}`;
+  };
+
   const handleCopyLink = async (row) => {
-    const url = `${window.location.origin}/spl-approval/${row.approval_token}`;
+    const url = getApprovalUrl(row.approval_token);
     const ok = await copyToClipboard(url);
     if (ok) {
       toast.success('Link TTD User disalin ke clipboard');
@@ -261,7 +270,7 @@ export default function SplRekapPage() {
   };
 
   const handleShareWa = (row) => {
-    const url = `${window.location.origin}/spl-approval/${row.approval_token}`;
+    const url = getApprovalUrl(row.approval_token);
     const text =
       `*SURAT PERINTAH LEMBUR (SPL) - ${row.site}*\n` +
       `Halo *${row.requester_name}*,\n` +
