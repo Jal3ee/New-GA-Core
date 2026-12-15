@@ -73,7 +73,7 @@ export function MainLayout() {
         subItems: [
           { label: 'Ticketing Database', path: '/transport/ticketing' },
           { label: 'Pengawasan Bus & Fuel', path: '/transport/bus-monitoring' },
-          { label: 'Rekap SPL Driver', path: '/transport/spl' }
+          { label: 'SPL Driver', path: '/transport/spl' }
         ]
       },
       {

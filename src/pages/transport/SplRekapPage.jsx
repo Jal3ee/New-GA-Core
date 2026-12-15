@@ -577,7 +577,7 @@ export default function SplRekapPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold font-display text-[var(--foreground)] tracking-tight">
-            Rekap SPL Driver
+            SPL Driver
           </h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
