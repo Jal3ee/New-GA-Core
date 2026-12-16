@@ -1,4 +1,4 @@
-import * as XLSX from 'xlsx';
+import ExcelJS from 'exceljs';
 import { LOGO_AGM_BASE64 } from '../assets/logos/logosBase64';
 
 const ID_DAYS = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
@@ -54,44 +54,139 @@ function formatApprovalChainSummary(r) {
   return `${u} | ${s} | ${st}`;
 }
 
-export function exportSplRekapExcel({ records, site, startDate, endDate }) {
-  const wb = XLSX.utils.book_new();
+const THIN_BORDER = {
+  top: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+  left: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+  bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+  right: { style: 'thin', color: { argb: 'FFCBD5E1' } }
+};
+
+export async function exportSplRekapExcel({ records, site, startDate, endDate }) {
+  const wb = new ExcelJS.Workbook();
+  wb.creator = 'GA Core';
+  wb.created = new Date();
+
   const totalHours = records.reduce((sum, r) => sum + Number(r.total_hours || 0), 0);
   const completedCount = records.filter((r) => r.status === 'approved').length;
   const openCount = records.filter((r) => r.status === 'open').length;
 
-  const headerRowIdx = 8; // 0-indexed row 8 -> Excel row 9
-  const firstDataRow = headerRowIdx + 2; // Excel 1-indexed row 10
-  const lastDataRow = firstDataRow + Math.max(0, records.length - 1);
+  // --- SHEET 1: REKAP SPL ---
+  const ws = wb.addWorksheet(`Rekap SPL ${site}`, {
+    views: [{ state: 'frozen', ySplit: 8 }]
+  });
 
-  const rows = [
-    ['REKAPITULASI SURAT PERINTAH LEMBUR (SPL) DRIVER'],
-    [`PT. ANTANG GUNUNG MERATUS • SITE ${site} • PERIODE ${startDate} s/d ${endDate}`],
-    [],
-    ['Site Operasional', site, '', 'Total Pengajuan', records.length, '', 'Selesai (3/3 TTD)', completedCount],
-    ['Rentang Tanggal', `${startDate} s/d ${endDate}`, '', 'Total Jam Lembur', Number(totalHours.toFixed(2)), '', 'Open (Proses)', openCount],
-    ['Tanggal Unduh', new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })],
-    [],
-    [],
-    [
-      'No',
-      'NIK',
-      'Nama Driver',
-      'Departemen',
-      'Tanggal SPL',
-      'Hari',
-      'Jam Mulai',
-      'Jam Berakhir',
-      'Total Jam',
-      'Keterangan / Uraian Tugas',
-      'Nama User',
-      'Status SPL',
-      'Progres TTD (User | Supervisor | Superintendent)'
-    ]
+  ws.columns = [
+    { key: 'no', width: 6 },
+    { key: 'nik', width: 15 },
+    { key: 'driver_name', width: 24 },
+    { key: 'department', width: 14 },
+    { key: 'spl_date', width: 14 },
+    { key: 'day', width: 11 },
+    { key: 'start_time', width: 12 },
+    { key: 'end_time', width: 13 },
+    { key: 'total_hours', width: 12 },
+    { key: 'description', width: 34 },
+    { key: 'requester_name', width: 22 },
+    { key: 'status', width: 28 },
+    { key: 'progress', width: 48 }
   ];
 
+  // Title Banner
+  ws.mergeCells('A1:M1');
+  const titleCell = ws.getCell('A1');
+  titleCell.value = `REKAPITULASI SURAT PERINTAH LEMBUR (SPL) DRIVER — SITE ${site}`;
+  titleCell.font = { name: 'Calibri', size: 13, bold: true, color: { argb: 'FFFFFFFF' } };
+  titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F5C56' } };
+  titleCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+  ws.getRow(1).height = 28;
+
+  ws.mergeCells('A2:M2');
+  const subCell = ws.getCell('A2');
+  subCell.value = `PT. ANTANG GUNUNG MERATUS  •  Periode: ${startDate} s/d ${endDate}  •  Diunduh: ${new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })}`;
+  subCell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF0F5C56' } };
+  subCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE6F4F1' } };
+  subCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+  ws.getRow(2).height = 20;
+
+  ws.getRow(3).height = 8;
+
+  // Compact KPI Summary Box (Rows 4-5)
+  const kpiRows = [
+    ['Site Operasional', site, 'Total Pengajuan', records.length, 'Selesai (3/3 TTD)', completedCount],
+    ['Rentang Tanggal', `${startDate} s/d ${endDate}`, 'Total Jam Lembur', Number(totalHours.toFixed(2)), 'Open (Proses)', openCount]
+  ];
+  kpiRows.forEach((vals, idx) => {
+    const rNum = 4 + idx;
+    const row = ws.getRow(rNum);
+    row.height = 20;
+    const pairs = [
+      [1, 2, vals[0], vals[1]],
+      [4, 5, vals[2], vals[3]],
+      [7, 8, vals[4], vals[5]]
+    ];
+    pairs.forEach(([cLabel, cVal, label, val]) => {
+      const lc = row.getCell(cLabel);
+      lc.value = label;
+      lc.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF334155' } };
+      lc.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF1F5F9' } };
+      lc.border = THIN_BORDER;
+      lc.alignment = { vertical: 'middle', horizontal: 'left' };
+
+      const vc = row.getCell(cVal);
+      vc.value = val;
+      vc.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF0F172A' } };
+      vc.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFFFF' } };
+      vc.border = THIN_BORDER;
+      vc.alignment = { vertical: 'middle', horizontal: typeof val === 'number' ? 'right' : 'left' };
+      if (typeof val === 'number' && label.includes('Jam')) vc.numFmt = '#,##0.00';
+    });
+  });
+
+  ws.getRow(6).height = 10;
+  ws.getRow(7).height = 6;
+
+  // Table Header (Row 8)
+  const headers = [
+    'No',
+    'NIK',
+    'Nama Driver',
+    'Departemen',
+    'Tanggal SPL',
+    'Hari',
+    'Jam Mulai',
+    'Jam Berakhir',
+    'Total Jam',
+    'Keterangan / Uraian Tugas',
+    'Nama User',
+    'Status SPL',
+    'Progres TTD (User | Supervisor | Superintendent)'
+  ];
+  const headerRow = ws.getRow(8);
+  headerRow.height = 26;
+  headers.forEach((h, idx) => {
+    const cell = headerRow.getCell(idx + 1);
+    cell.value = h;
+    cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
+    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F5C56' } };
+    cell.border = {
+      top: { style: 'thin', color: { argb: 'FF0F5C56' } },
+      left: { style: 'thin', color: { argb: 'FF1E7A72' } },
+      bottom: { style: 'medium', color: { argb: 'FF0A3F3B' } },
+      right: { style: 'thin', color: { argb: 'FF1E7A72' } }
+    };
+    cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+  });
+
+  const firstDataRow = 9;
   records.forEach((r, idx) => {
-    rows.push([
+    const rowNum = firstDataRow + idx;
+    const row = ws.getRow(rowNum);
+    row.height = 21;
+    const isEven = idx % 2 === 1;
+    const baseBg = isEven ? 'FFF8FAFC' : 'FFFFFFFF';
+    const statusLabel = formatStatusLabel(r);
+
+    const rowVals = [
       idx + 1,
       r.nik || '-',
       r.driver_name || '-',
@@ -103,58 +198,73 @@ export function exportSplRekapExcel({ records, site, startDate, endDate }) {
       Number(r.total_hours || 0),
       r.description || '-',
       r.requester_name || '-',
-      formatStatusLabel(r),
+      statusLabel,
       formatApprovalChainSummary(r)
-    ]);
+    ];
+
+    rowVals.forEach((val, cIdx) => {
+      const cell = row.getCell(cIdx + 1);
+      cell.value = val;
+      cell.font = { name: 'Calibri', size: 10, color: { argb: 'FF0F172A' } };
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: baseBg } };
+      cell.border = THIN_BORDER;
+
+      if ([0, 1, 3, 4, 5, 6, 7].includes(cIdx)) {
+        cell.alignment = { vertical: 'middle', horizontal: 'center' };
+      } else if (cIdx === 8) {
+        cell.alignment = { vertical: 'middle', horizontal: 'right' };
+        cell.numFmt = '0.00';
+        cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF0F5C56' } };
+      } else if (cIdx === 11) {
+        cell.alignment = { vertical: 'middle', horizontal: 'center' };
+        if (r.status === 'approved' || r.current_stage === 'completed') {
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD1FAE5' } };
+          cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF065F46' } };
+        } else if (r.status === 'rejected' || r.status === 'revision') {
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFE4E6' } };
+          cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF9F1239' } };
+        } else {
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEF3C7' } };
+          cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF92400E' } };
+        }
+      } else {
+        cell.alignment = { vertical: 'middle', horizontal: 'left', wrapText: true };
+      }
+    });
   });
 
+  const lastDataRow = firstDataRow + Math.max(0, records.length - 1);
   if (records.length > 0) {
-    rows.push([]);
-    rows.push([
-      '',
-      '',
-      '',
-      '',
-      '',
-      '',
-      '',
-      'TOTAL JAM LEMBUR',
-      { f: `SUM(I${firstDataRow}:I${lastDataRow})` },
-      `${records.length} Pengajuan SPL`,
-      '',
-      '',
-      ''
-    ]);
+    ws.autoFilter = `A8:M${lastDataRow}`;
+    const totalRow = ws.getRow(lastDataRow + 1);
+    totalRow.height = 24;
+    for (let c = 1; c <= 13; c += 1) {
+      const cell = totalRow.getCell(c);
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE6F4F1' } };
+      cell.border = {
+        top: { style: 'medium', color: { argb: 'FF0F5C56' } },
+        bottom: { style: 'double', color: { argb: 'FF0F5C56' } },
+        left: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+        right: { style: 'thin', color: { argb: 'FFCBD5E1' } }
+      };
+      cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF0F5C56' } };
+    }
+    ws.mergeCells(`A${lastDataRow + 1}:H${lastDataRow + 1}`);
+    const labelCell = totalRow.getCell(1);
+    labelCell.value = 'TOTAL JAM LEMBUR';
+    labelCell.alignment = { vertical: 'middle', horizontal: 'right' };
+
+    const sumCell = totalRow.getCell(9);
+    sumCell.value = { formula: `SUM(I${firstDataRow}:I${lastDataRow})` };
+    sumCell.numFmt = '0.00';
+    sumCell.alignment = { vertical: 'middle', horizontal: 'right' };
+
+    const countCell = totalRow.getCell(10);
+    countCell.value = `${records.length} Pengajuan SPL`;
+    countCell.alignment = { vertical: 'middle', horizontal: 'left' };
   }
 
-  const ws = XLSX.utils.aoa_to_sheet(rows);
-  ws['!merges'] = [
-    { s: { r: 0, c: 0 }, e: { r: 0, c: 12 } },
-    { s: { r: 1, c: 0 }, e: { r: 1, c: 12 } }
-  ];
-  if (records.length > 0) {
-    ws['!autofilter'] = { ref: `A${headerRowIdx + 1}:M${lastDataRow}` };
-  }
-  ws['!cols'] = [
-    { wch: 5 },
-    { wch: 15 },
-    { wch: 24 },
-    { wch: 13 },
-    { wch: 13 },
-    { wch: 10 },
-    { wch: 11 },
-    { wch: 13 },
-    { wch: 11 },
-    { wch: 34 },
-    { wch: 20 },
-    { wch: 27 },
-    { wch: 48 }
-  ];
-  ws['!rows'] = [{ hpt: 24 }, { hpt: 18 }];
-
-  XLSX.utils.book_append_sheet(wb, ws, `Rekap SPL ${site}`);
-
-  // Sheet 2: Ringkasan per Driver
+  // --- SHEET 2: RINGKASAN PER DRIVER ---
   const driverMap = new Map();
   records.forEach((r) => {
     const key = `${r.nik || '-'}__${r.driver_name || '-'}`;
@@ -179,66 +289,115 @@ export function exportSplRekapExcel({ records, site, startDate, endDate }) {
   });
 
   const driverList = Array.from(driverMap.values()).sort((a, b) => a.name.localeCompare(b.name, 'id'));
-  const summaryRows = [
-    [`RINGKASAN JAM LEMBUR PER DRIVER — SITE ${site}`],
-    [`Periode: ${startDate} s/d ${endDate}`],
-    [],
-    ['No', 'NIK', 'Nama Driver', 'Departemen', 'Jumlah SPL', 'Total Jam Lembur', 'Selesai', 'Open', 'Revisi / Tolak']
+  const wsSummary = wb.addWorksheet('Ringkasan per Driver', {
+    views: [{ state: 'frozen', ySplit: 4 }]
+  });
+  wsSummary.columns = [
+    { key: 'no', width: 6 },
+    { key: 'nik', width: 15 },
+    { key: 'name', width: 25 },
+    { key: 'department', width: 14 },
+    { key: 'count', width: 13 },
+    { key: 'hours', width: 18 },
+    { key: 'approved', width: 11 },
+    { key: 'open', width: 11 },
+    { key: 'other', width: 14 }
   ];
 
+  wsSummary.mergeCells('A1:I1');
+  const sTitle = wsSummary.getCell('A1');
+  sTitle.value = `RINGKASAN JAM LEMBUR PER DRIVER — SITE ${site}`;
+  sTitle.font = { name: 'Calibri', size: 13, bold: true, color: { argb: 'FFFFFFFF' } };
+  sTitle.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F5C56' } };
+  sTitle.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+  wsSummary.getRow(1).height = 28;
+
+  wsSummary.mergeCells('A2:I2');
+  const sSub = wsSummary.getCell('A2');
+  sSub.value = `Periode: ${startDate} s/d ${endDate}`;
+  sSub.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF0F5C56' } };
+  sSub.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE6F4F1' } };
+  sSub.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+  wsSummary.getRow(2).height = 20;
+  wsSummary.getRow(3).height = 8;
+
+  const sHeaders = ['No', 'NIK', 'Nama Driver', 'Departemen', 'Jumlah SPL', 'Total Jam Lembur', 'Selesai', 'Open', 'Revisi / Tolak'];
+  const sHeaderRow = wsSummary.getRow(4);
+  sHeaderRow.height = 25;
+  sHeaders.forEach((h, idx) => {
+    const cell = sHeaderRow.getCell(idx + 1);
+    cell.value = h;
+    cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
+    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F5C56' } };
+    cell.border = THIN_BORDER;
+    cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+  });
+
   driverList.forEach((d, idx) => {
-    summaryRows.push([
-      idx + 1,
-      d.nik,
-      d.name,
-      d.department,
-      d.count,
-      Number(d.hours.toFixed(2)),
-      d.approved,
-      d.open,
-      d.other
-    ]);
+    const row = wsSummary.getRow(5 + idx);
+    row.height = 21;
+    const bg = idx % 2 === 1 ? 'FFF8FAFC' : 'FFFFFFFF';
+    const vals = [idx + 1, d.nik, d.name, d.department, d.count, Number(d.hours.toFixed(2)), d.approved, d.open, d.other];
+    vals.forEach((val, cIdx) => {
+      const cell = row.getCell(cIdx + 1);
+      cell.value = val;
+      cell.font = { name: 'Calibri', size: 10, color: { argb: 'FF0F172A' } };
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bg } };
+      cell.border = THIN_BORDER;
+      if ([0, 1, 3, 4, 6, 7, 8].includes(cIdx)) {
+        cell.alignment = { vertical: 'middle', horizontal: 'center' };
+      } else if (cIdx === 5) {
+        cell.alignment = { vertical: 'middle', horizontal: 'right' };
+        cell.numFmt = '0.00';
+        cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF0F5C56' } };
+      } else {
+        cell.alignment = { vertical: 'middle', horizontal: 'left' };
+      }
+    });
   });
 
   if (driverList.length > 0) {
     const sFirst = 5;
     const sLast = 4 + driverList.length;
-    summaryRows.push([]);
-    summaryRows.push([
-      '',
-      '',
-      '',
-      'TOTAL',
-      { f: `SUM(E${sFirst}:E${sLast})` },
-      { f: `SUM(F${sFirst}:F${sLast})` },
-      { f: `SUM(G${sFirst}:G${sLast})` },
-      { f: `SUM(H${sFirst}:H${sLast})` },
-      { f: `SUM(I${sFirst}:I${sLast})` }
-    ]);
+    wsSummary.autoFilter = `A4:I${sLast}`;
+    const sTot = wsSummary.getRow(sLast + 1);
+    sTot.height = 24;
+    for (let c = 1; c <= 9; c += 1) {
+      const cell = sTot.getCell(c);
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE6F4F1' } };
+      cell.border = {
+        top: { style: 'medium', color: { argb: 'FF0F5C56' } },
+        bottom: { style: 'double', color: { argb: 'FF0F5C56' } },
+        left: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+        right: { style: 'thin', color: { argb: 'FFCBD5E1' } }
+      };
+      cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF0F5C56' } };
+    }
+    wsSummary.mergeCells(`A${sLast + 1}:D${sLast + 1}`);
+    sTot.getCell(1).value = 'TOTAL';
+    sTot.getCell(1).alignment = { vertical: 'middle', horizontal: 'right' };
+
+    [5, 6, 7, 8, 9].forEach((cIdx) => {
+      const colLetter = String.fromCharCode(64 + cIdx);
+      const cell = sTot.getCell(cIdx);
+      cell.value = { formula: `SUM(${colLetter}${sFirst}:${colLetter}${sLast})` };
+      cell.alignment = { vertical: 'middle', horizontal: cIdx === 6 ? 'right' : 'center' };
+      if (cIdx === 6) cell.numFmt = '0.00';
+    });
   }
 
-  const wsSummary = XLSX.utils.aoa_to_sheet(summaryRows);
-  wsSummary['!merges'] = [
-    { s: { r: 0, c: 0 }, e: { r: 0, c: 8 } },
-    { s: { r: 1, c: 0 }, e: { r: 1, c: 8 } }
-  ];
-  if (driverList.length > 0) {
-    wsSummary['!autofilter'] = { ref: `A4:I${4 + driverList.length}` };
-  }
-  wsSummary['!cols'] = [
-    { wch: 5 },
-    { wch: 15 },
-    { wch: 24 },
-    { wch: 14 },
-    { wch: 12 },
-    { wch: 17 },
-    { wch: 10 },
-    { wch: 10 },
-    { wch: 14 }
-  ];
-
-  XLSX.utils.book_append_sheet(wb, wsSummary, 'Ringkasan per Driver');
-  XLSX.writeFile(wb, `Rekap_SPL_${site}_${startDate}_sd_${endDate}.xlsx`);
+  const buffer = await wb.xlsx.writeBuffer();
+  const blob = new Blob([buffer], {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `Rekap_SPL_${site}_${startDate}_sd_${endDate}.xlsx`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
 }
 
 export function exportSplDailyFormReport({

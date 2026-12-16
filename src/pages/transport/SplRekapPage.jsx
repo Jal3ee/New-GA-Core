@@ -376,7 +376,7 @@ export default function SplRekapPage() {
         return;
       }
       if (type === 'excel') {
-        exportSplRekapExcel({
+        await exportSplRekapExcel({
           records: data,
           site: selectedSite,
           startDate: exportRange.startDate,
