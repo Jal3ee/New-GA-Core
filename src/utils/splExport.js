@@ -40,72 +40,204 @@ function formatStatusLabel(row) {
   return 'Open';
 }
 
+function getIndonesianDayName(isoDate) {
+  const parts = String(isoDate || '').split('-').map(Number);
+  if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) return '-';
+  const dt = new Date(parts[0], parts[1] - 1, parts[2]);
+  return ID_DAYS[dt.getDay()] || '-';
+}
+
+function formatApprovalChainSummary(r) {
+  const u = r.user_signer_name ? `User: ${r.user_signer_name}` : 'User: -';
+  const s = r.supervisor_signer_name ? `Sup: ${r.supervisor_signer_name}` : 'Sup: -';
+  const st = r.superintendent_signer_name ? `Supt: ${r.superintendent_signer_name}` : 'Supt: -';
+  return `${u} | ${s} | ${st}`;
+}
+
 export function exportSplRekapExcel({ records, site, startDate, endDate }) {
   const wb = XLSX.utils.book_new();
+  const totalHours = records.reduce((sum, r) => sum + Number(r.total_hours || 0), 0);
+  const completedCount = records.filter((r) => r.status === 'approved').length;
+  const openCount = records.filter((r) => r.status === 'open').length;
+
+  const headerRowIdx = 8; // 0-indexed row 8 -> Excel row 9
+  const firstDataRow = headerRowIdx + 2; // Excel 1-indexed row 10
+  const lastDataRow = firstDataRow + Math.max(0, records.length - 1);
+
   const rows = [
-    [`REKAP SURAT PERINTAH LEMBUR (SPL) DRIVER — SITE ${site}`],
-    [`Periode: ${startDate} s/d ${endDate}`],
+    ['REKAPITULASI SURAT PERINTAH LEMBUR (SPL) DRIVER'],
+    [`PT. ANTANG GUNUNG MERATUS • SITE ${site} • PERIODE ${startDate} s/d ${endDate}`],
+    [],
+    ['Site Operasional', site, '', 'Total Pengajuan', records.length, '', 'Selesai (3/3 TTD)', completedCount],
+    ['Rentang Tanggal', `${startDate} s/d ${endDate}`, '', 'Total Jam Lembur', Number(totalHours.toFixed(2)), '', 'Open (Proses)', openCount],
+    ['Tanggal Unduh', new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })],
+    [],
     [],
     [
       'No',
       'NIK',
-      'Nama',
+      'Nama Driver',
       'Departemen',
       'Tanggal SPL',
+      'Hari',
       'Jam Mulai',
       'Jam Berakhir',
       'Total Jam',
-      'Keterangan',
+      'Keterangan / Uraian Tugas',
       'Nama User',
-      'Status',
-      'TTD User',
-      'TTD Supervisor',
-      'TTD Superintendent'
+      'Status SPL',
+      'Progres TTD (User | Supervisor | Superintendent)'
     ]
   ];
 
   records.forEach((r, idx) => {
     rows.push([
       idx + 1,
-      r.nik || '',
-      r.driver_name || '',
+      r.nik || '-',
+      r.driver_name || '-',
       r.department || 'HCGA',
-      r.spl_date || '',
-      r.start_time || '',
-      r.end_time || '',
+      r.spl_date || '-',
+      getIndonesianDayName(r.spl_date),
+      r.start_time || '-',
+      r.end_time || '-',
       Number(r.total_hours || 0),
-      r.description || '',
-      r.requester_name || '',
+      r.description || '-',
+      r.requester_name || '-',
       formatStatusLabel(r),
-      r.user_signer_name || '-',
-      r.supervisor_signer_name || '-',
-      r.superintendent_signer_name || '-'
+      formatApprovalChainSummary(r)
     ]);
   });
 
-  const totalHours = records.reduce((sum, r) => sum + Number(r.total_hours || 0), 0);
-  rows.push([]);
-  rows.push(['', '', '', '', '', '', 'TOTAL JAM', Number(totalHours.toFixed(2))]);
+  if (records.length > 0) {
+    rows.push([]);
+    rows.push([
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      'TOTAL JAM LEMBUR',
+      { f: `SUM(I${firstDataRow}:I${lastDataRow})` },
+      `${records.length} Pengajuan SPL`,
+      '',
+      '',
+      ''
+    ]);
+  }
 
   const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!merges'] = [
+    { s: { r: 0, c: 0 }, e: { r: 0, c: 12 } },
+    { s: { r: 1, c: 0 }, e: { r: 1, c: 12 } }
+  ];
+  if (records.length > 0) {
+    ws['!autofilter'] = { ref: `A${headerRowIdx + 1}:M${lastDataRow}` };
+  }
   ws['!cols'] = [
     { wch: 5 },
     { wch: 15 },
     { wch: 24 },
-    { wch: 14 },
     { wch: 13 },
+    { wch: 13 },
+    { wch: 10 },
     { wch: 11 },
     { wch: 13 },
     { wch: 11 },
-    { wch: 32 },
-    { wch: 22 },
-    { wch: 26 },
+    { wch: 34 },
     { wch: 20 },
-    { wch: 20 },
-    { wch: 22 }
+    { wch: 27 },
+    { wch: 48 }
   ];
+  ws['!rows'] = [{ hpt: 24 }, { hpt: 18 }];
 
   XLSX.utils.book_append_sheet(wb, ws, `Rekap SPL ${site}`);
+
+  // Sheet 2: Ringkasan per Driver
+  const driverMap = new Map();
+  records.forEach((r) => {
+    const key = `${r.nik || '-'}__${r.driver_name || '-'}`;
+    if (!driverMap.has(key)) {
+      driverMap.set(key, {
+        nik: r.nik || '-',
+        name: r.driver_name || '-',
+        department: r.department || 'HCGA',
+        count: 0,
+        hours: 0,
+        approved: 0,
+        open: 0,
+        other: 0
+      });
+    }
+    const item = driverMap.get(key);
+    item.count += 1;
+    item.hours += Number(r.total_hours || 0);
+    if (r.status === 'approved') item.approved += 1;
+    else if (r.status === 'open') item.open += 1;
+    else item.other += 1;
+  });
+
+  const driverList = Array.from(driverMap.values()).sort((a, b) => a.name.localeCompare(b.name, 'id'));
+  const summaryRows = [
+    [`RINGKASAN JAM LEMBUR PER DRIVER — SITE ${site}`],
+    [`Periode: ${startDate} s/d ${endDate}`],
+    [],
+    ['No', 'NIK', 'Nama Driver', 'Departemen', 'Jumlah SPL', 'Total Jam Lembur', 'Selesai', 'Open', 'Revisi / Tolak']
+  ];
+
+  driverList.forEach((d, idx) => {
+    summaryRows.push([
+      idx + 1,
+      d.nik,
+      d.name,
+      d.department,
+      d.count,
+      Number(d.hours.toFixed(2)),
+      d.approved,
+      d.open,
+      d.other
+    ]);
+  });
+
+  if (driverList.length > 0) {
+    const sFirst = 5;
+    const sLast = 4 + driverList.length;
+    summaryRows.push([]);
+    summaryRows.push([
+      '',
+      '',
+      '',
+      'TOTAL',
+      { f: `SUM(E${sFirst}:E${sLast})` },
+      { f: `SUM(F${sFirst}:F${sLast})` },
+      { f: `SUM(G${sFirst}:G${sLast})` },
+      { f: `SUM(H${sFirst}:H${sLast})` },
+      { f: `SUM(I${sFirst}:I${sLast})` }
+    ]);
+  }
+
+  const wsSummary = XLSX.utils.aoa_to_sheet(summaryRows);
+  wsSummary['!merges'] = [
+    { s: { r: 0, c: 0 }, e: { r: 0, c: 8 } },
+    { s: { r: 1, c: 0 }, e: { r: 1, c: 8 } }
+  ];
+  if (driverList.length > 0) {
+    wsSummary['!autofilter'] = { ref: `A4:I${4 + driverList.length}` };
+  }
+  wsSummary['!cols'] = [
+    { wch: 5 },
+    { wch: 15 },
+    { wch: 24 },
+    { wch: 14 },
+    { wch: 12 },
+    { wch: 17 },
+    { wch: 10 },
+    { wch: 10 },
+    { wch: 14 }
+  ];
+
+  XLSX.utils.book_append_sheet(wb, wsSummary, 'Ringkasan per Driver');
   XLSX.writeFile(wb, `Rekap_SPL_${site}_${startDate}_sd_${endDate}.xlsx`);
 }
 
