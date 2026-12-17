@@ -2063,7 +2063,7 @@ export function registerBusMonitoring(app, { query, pool, authenticateToken }) {
       `SELECT *, operational_date::text as operational_date
        FROM bus_fuel_logs
        WHERE ${clauses.join(' AND ')}
-       ORDER BY operational_date DESC, id DESC;`,
+       ORDER BY bus_fuel_logs.operational_date DESC, id DESC;`,
       params
     );
     res.json({ ok: true, data: result.rows });
