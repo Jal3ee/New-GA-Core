@@ -2038,7 +2038,6 @@ export function registerBusMonitoring(app, { query, pool, authenticateToken }) {
   // 14. STANDALONE FUEL MANAGEMENT CRUD (MAINTANK OCR & MANUAL)
   // ====================================================================
   app.get('/api/fuel-logs', authenticateToken, handle(async (req, res) => {
-    await ensureBusMonitoring();
     const startDate = String(req.query.start_date || '').slice(0, 10);
     const endDate = String(req.query.end_date || '').slice(0, 10);
     const maintank = String(req.query.maintank || '').trim();
@@ -2071,7 +2070,6 @@ export function registerBusMonitoring(app, { query, pool, authenticateToken }) {
   }));
 
   app.post('/api/fuel-logs', authenticateToken, handle(async (req, res) => {
-    await ensureBusMonitoring();
     const b = req.body || {};
     const litersNum = Number(b.liters);
     if (!Number.isFinite(litersNum) || litersNum <= 0) {
@@ -2131,7 +2129,6 @@ export function registerBusMonitoring(app, { query, pool, authenticateToken }) {
   }));
 
   app.put('/api/fuel-logs/:id', authenticateToken, handle(async (req, res) => {
-    await ensureBusMonitoring();
     const id = Number(req.params.id);
     const b = req.body || {};
     const existing = (await query('SELECT * FROM bus_fuel_logs WHERE id = $1;', [id])).rows[0];
@@ -2215,7 +2212,6 @@ export function registerBusMonitoring(app, { query, pool, authenticateToken }) {
   }));
 
   app.delete('/api/fuel-logs/:id', authenticateToken, handle(async (req, res) => {
-    await ensureBusMonitoring();
     const id = Number(req.params.id);
     await query('DELETE FROM bus_fuel_logs WHERE id = $1;', [id]);
     res.json({ ok: true });

@@ -57,9 +57,11 @@ function normalizeHullNo(raw) {
 function normalizeReceiptNo(raw) {
   if (!raw) return '';
   const token = String(raw).toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (token.length < 7) return '';
   if (/^(LBR|MT)/.test(token)) {
     const head = token.slice(0, 2);
-    const tail = token.slice(2).replace(/[O]/g, '0').replace(/[I]/g, '1').replace(/[S]/g, '5');
+    let tail = token.slice(2).replace(/[O]/g, '0').replace(/[I]/g, '1').replace(/[S]/g, '5').replace(/^0E/, '05');
+    if (head === 'MT' && tail.startsWith('0E')) tail = `05${tail.slice(2)}`;
     return `${head}${tail}`;
   }
   return token;
@@ -122,15 +124,16 @@ export function parseMaintankFuelReceipt(rawText) {
   };
 
   for (const line of lines.slice(0, 12)) {
-    const mtMatch = line.match(/MAINTANK\s+([A-Z0-9]+)\s*\[?(\d{4,7})?\]?/i);
+    const mtMatch = line.match(/MAINTANK\s+([A-Z0-9]+)\s*\[?(\d[\d\s]{3,7})?\]?/i);
     if (mtMatch && !result.maintank_unit) {
-      const code = mtMatch[1].toUpperCase().replace(/^MT[O0]5/, 'MT05');
+      const code = mtMatch[1].toUpperCase().replace(/^MT[O0]{1,2}5/, 'MT05');
       result.maintank_unit = `MAINTANK ${code}`;
-      if (mtMatch[2]) result.maintank_ref_id = mtMatch[2];
+      if (mtMatch[2]) result.maintank_ref_id = mtMatch[2].replace(/\s+/g, '');
     }
-    const rcptMatch = line.match(/\b((?:LBR|MT)[0-9OIS]{6,10})\b/i);
+    const rcptMatch = line.match(/\b((?:LBR|MT)[0-9OISE]{6,10})\b/i);
     if (rcptMatch && !result.receipt_no) {
-      result.receipt_no = normalizeReceiptNo(rcptMatch[1]);
+      const norm = normalizeReceiptNo(rcptMatch[1]);
+      if (norm) result.receipt_no = norm;
     }
     const dtMatch = line.match(/(\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{4})/);
     if (dtMatch && !result.operational_date) {
@@ -172,20 +175,22 @@ export function parseMaintankFuelReceipt(rawText) {
       const val = extractValue(line, /(?:RATA\s*RATA\s*)?KONSUMS[I1]?/i);
       result.avg_consumption = parseFloatSafe(extractNumberToken(val || line));
     } else if (/(WAKTU|KTU|TU)\s*MASUK/.test(upper) && !result.time_in) {
-      const val = extractValue(line, /(?:WAKTU|KTU|TU)\s*MASUK/i);
-      const m = (val || line).match(/(\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{4}\s+\d{1,2}:\d{2}(?::\d{2})?)/);
-      result.time_in = m ? m[1] : val;
+      const m = line.match(/(\d{1,2}[/.-]\d{1,2}[/.-]\d{4}\s+\d{1,2}:\d{2}(?::\d{2})?)/);
+      result.time_in = m ? m[1] : extractValue(line, /(?:WAKTU|KTU|TU)\s*MASUK/i);
       if (!result.operational_date && m) {
         result.operational_date = normalizeDateDmyToIso(m[1]);
       }
     } else if (/(WAKTU|KTU|TU)\s*KELUAR/.test(upper) && !result.time_out) {
-      const val = extractValue(line, /(?:WAKTU|KTU|TU)\s*KELUAR/i);
-      const m = (val || line).match(/(\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{4}\s+\d{1,2}:\d{2}(?::\d{2})?)/);
-      result.time_out = m ? m[1] : val;
+      const m = line.match(/(\d{1,2}[/.-]\d{1,2}[/.-]\d{4}\s+\d{1,2}:\d{2}(?::\d{2})?)/);
+      result.time_out = m ? m[1] : extractValue(line, /(?:WAKTU|KTU|TU)\s*KELUAR/i);
     } else if (/(DURASI|RASI|SI)\s*WAKTU/.test(upper) && !result.duration) {
-      const val = extractValue(line, /(?:DURASI|RASI|SI)\s*WAKTU/i);
-      const m = (val || line).match(/(\d{1,2}:\d{2}:\d{2})/);
-      result.duration = m ? m[1] : val;
+      const m = line.match(/(\d{1,2}:\d{2}:\d{2})/);
+      if (m) {
+        result.duration = m[1];
+      } else {
+        const d6 = line.match(/\b(\d{2})(\d{2})(\d{2})\b/);
+        result.duration = d6 ? `${d6[1]}:${d6[2]}:${d6[3]}` : extractValue(line, /(?:DURASI|RASI|SI)\s*WAKTU/i);
+      }
     } else if (/(FUELMAN|UELMAN|ELMAN)/.test(upper) && !/DRIVER/.test(upper) && !result.fuelman_name) {
       const val = extractValue(line, /(?:FUELMAN|UELMAN|ELMAN)/i);
       result.fuelman_name = val.replace(/^[-:\s©.]+/, '').replace(/[<>|\\\/\[\]]+$/g, '').trim();
