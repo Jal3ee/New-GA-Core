@@ -18,6 +18,25 @@ CREATE TABLE IF NOT EXISTS bus_vendors (
     updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS receipt_no VARCHAR(80);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS maintank_unit VARCHAR(80);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS hull_no VARCHAR(50);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS hm_before NUMERIC(12,1);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS hm_after NUMERIC(12,1);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS hm_diff NUMERIC(12,1);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS flowmeter_start BIGINT;
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS flowmeter_end BIGINT;
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS flowmeter_diff NUMERIC(10,2);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS avg_consumption NUMERIC(8,2);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS time_in VARCHAR(40);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS time_out VARCHAR(40);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS duration VARCHAR(30);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS fuelman_name VARCHAR(120);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS driver_name_receipt VARCHAR(150);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS department VARCHAR(80);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS ocr_confidence NUMERIC(5,2);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS ocr_raw_text TEXT;
+
 -- 2. GEOFENCE LOCATIONS (Lokasi Clock In & Clock Out + Radius)
 CREATE TABLE IF NOT EXISTS bus_geofence_locations (
     id SERIAL PRIMARY KEY,
@@ -33,6 +52,25 @@ CREATE TABLE IF NOT EXISTS bus_geofence_locations (
     created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
+
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS receipt_no VARCHAR(80);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS maintank_unit VARCHAR(80);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS hull_no VARCHAR(50);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS hm_before NUMERIC(12,1);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS hm_after NUMERIC(12,1);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS hm_diff NUMERIC(12,1);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS flowmeter_start BIGINT;
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS flowmeter_end BIGINT;
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS flowmeter_diff NUMERIC(10,2);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS avg_consumption NUMERIC(8,2);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS time_in VARCHAR(40);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS time_out VARCHAR(40);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS duration VARCHAR(30);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS fuelman_name VARCHAR(120);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS driver_name_receipt VARCHAR(150);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS department VARCHAR(80);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS ocr_confidence NUMERIC(5,2);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS ocr_raw_text TEXT;
 
 -- 3. MASTER UNIT BUS BERDASARKAN VENDOR & PENGATURAN LOKASI CI/CO
 CREATE TABLE IF NOT EXISTS bus_units (
@@ -56,6 +94,25 @@ CREATE TABLE IF NOT EXISTS bus_units (
     updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS receipt_no VARCHAR(80);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS maintank_unit VARCHAR(80);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS hull_no VARCHAR(50);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS hm_before NUMERIC(12,1);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS hm_after NUMERIC(12,1);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS hm_diff NUMERIC(12,1);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS flowmeter_start BIGINT;
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS flowmeter_end BIGINT;
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS flowmeter_diff NUMERIC(10,2);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS avg_consumption NUMERIC(8,2);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS time_in VARCHAR(40);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS time_out VARCHAR(40);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS duration VARCHAR(30);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS fuelman_name VARCHAR(120);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS driver_name_receipt VARCHAR(150);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS department VARCHAR(80);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS ocr_confidence NUMERIC(5,2);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS ocr_raw_text TEXT;
+
 -- 4. AKUN SUPERVISOR & DRIVER BUS (DENGAN VENDOR SCOPE)
 CREATE TABLE IF NOT EXISTS bus_accounts (
     id SERIAL PRIMARY KEY,
@@ -74,6 +131,25 @@ CREATE TABLE IF NOT EXISTS bus_accounts (
     created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
+
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS receipt_no VARCHAR(80);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS maintank_unit VARCHAR(80);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS hull_no VARCHAR(50);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS hm_before NUMERIC(12,1);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS hm_after NUMERIC(12,1);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS hm_diff NUMERIC(12,1);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS flowmeter_start BIGINT;
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS flowmeter_end BIGINT;
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS flowmeter_diff NUMERIC(10,2);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS avg_consumption NUMERIC(8,2);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS time_in VARCHAR(40);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS time_out VARCHAR(40);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS duration VARCHAR(30);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS fuelman_name VARCHAR(120);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS driver_name_receipt VARCHAR(150);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS department VARCHAR(80);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS ocr_confidence NUMERIC(5,2);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS ocr_raw_text TEXT;
 
 -- 5. PENGATURAN UNIT YANG DAPAT DIGUNAKAN DRIVER SESUAI VENDOR
 CREATE TABLE IF NOT EXISTS bus_driver_unit_assignments (
@@ -106,6 +182,25 @@ CREATE TABLE IF NOT EXISTS bus_work_sessions (
     created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
+
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS receipt_no VARCHAR(80);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS maintank_unit VARCHAR(80);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS hull_no VARCHAR(50);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS hm_before NUMERIC(12,1);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS hm_after NUMERIC(12,1);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS hm_diff NUMERIC(12,1);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS flowmeter_start BIGINT;
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS flowmeter_end BIGINT;
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS flowmeter_diff NUMERIC(10,2);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS avg_consumption NUMERIC(8,2);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS time_in VARCHAR(40);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS time_out VARCHAR(40);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS duration VARCHAR(30);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS fuelman_name VARCHAR(120);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS driver_name_receipt VARCHAR(150);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS department VARCHAR(80);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS ocr_confidence NUMERIC(5,2);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS ocr_raw_text TEXT;
 
 -- 7. LOG OPERASIONAL HARIAN SESI (CLOCK IN, CLOCK OUT, KM, PENUMPANG, GEOFENCE, SUSPICIOUS, APPROVAL)
 CREATE TABLE IF NOT EXISTS bus_trip_logs (
@@ -174,6 +269,25 @@ CREATE TABLE IF NOT EXISTS bus_trip_logs (
     updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS receipt_no VARCHAR(80);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS maintank_unit VARCHAR(80);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS hull_no VARCHAR(50);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS hm_before NUMERIC(12,1);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS hm_after NUMERIC(12,1);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS hm_diff NUMERIC(12,1);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS flowmeter_start BIGINT;
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS flowmeter_end BIGINT;
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS flowmeter_diff NUMERIC(10,2);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS avg_consumption NUMERIC(8,2);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS time_in VARCHAR(40);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS time_out VARCHAR(40);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS duration VARCHAR(30);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS fuelman_name VARCHAR(120);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS driver_name_receipt VARCHAR(150);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS department VARCHAR(80);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS ocr_confidence NUMERIC(5,2);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS ocr_raw_text TEXT;
+
 CREATE INDEX IF NOT EXISTS idx_bus_trip_logs_date_unit ON bus_trip_logs(operational_date, unit_id);
 CREATE INDEX IF NOT EXISTS idx_bus_trip_logs_vendor ON bus_trip_logs(vendor_code);
 CREATE INDEX IF NOT EXISTS idx_bus_trip_logs_driver ON bus_trip_logs(driver_id);
@@ -219,6 +333,25 @@ CREATE TABLE IF NOT EXISTS bus_fuel_logs (
     created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
+
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS receipt_no VARCHAR(80);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS maintank_unit VARCHAR(80);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS hull_no VARCHAR(50);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS hm_before NUMERIC(12,1);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS hm_after NUMERIC(12,1);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS hm_diff NUMERIC(12,1);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS flowmeter_start BIGINT;
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS flowmeter_end BIGINT;
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS flowmeter_diff NUMERIC(10,2);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS avg_consumption NUMERIC(8,2);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS time_in VARCHAR(40);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS time_out VARCHAR(40);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS duration VARCHAR(30);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS fuelman_name VARCHAR(120);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS driver_name_receipt VARCHAR(150);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS department VARCHAR(80);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS ocr_confidence NUMERIC(5,2);
+ALTER TABLE bus_fuel_logs ADD COLUMN IF NOT EXISTS ocr_raw_text TEXT;
 
 CREATE INDEX IF NOT EXISTS idx_bus_fuel_logs_date_unit ON bus_fuel_logs(operational_date, unit_id);
 CREATE INDEX IF NOT EXISTS idx_bus_fuel_logs_vendor ON bus_fuel_logs(vendor_code);
@@ -1283,7 +1416,85 @@ export function registerBusMonitoring(app, { query, pool, authenticateToken }) {
     res.json({ ok: true, data: result.rows[0] });
   }));
 
-  // 9C. PENCATATAN PENGISIAN FUEL (KM, LITER, NOMINAL, STRUK, FULL TANK, BERITA ACARA)
+  // 9C-PUBLIC. SUBMIT OCR FUEL RECEIPT (NO LOGIN PWA)
+  app.post('/api/public/fuel-ocr/submit', handle(async (req, res) => {
+    const b = req.body || {};
+    const submissionId = b.client_submission_id || `FUEL-OCR-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
+    const existing = (await query('SELECT *, operational_date::text as operational_date FROM bus_fuel_logs WHERE client_submission_id = $1;', [submissionId])).rows[0];
+    if (existing) {
+      return res.json({ ok: true, idempotent: true, data: existing });
+    }
+
+    const litersNum = Number(b.liters);
+    if (!Number.isFinite(litersNum) || litersNum <= 0) {
+      return res.status(400).json({ ok: false, error: 'Jumlah Isi (Liter) wajib diisi dan lebih dari 0.' });
+    }
+
+    const receiptUrl = await resolvePhotoUrl(b.receipt_photo, 'fuel_receipt');
+    if (!receiptUrl) {
+      return res.status(400).json({ ok: false, error: 'Foto nota fuel wajib disertakan.' });
+    }
+
+    const hullNo = String(b.hull_no || '').trim().toUpperCase();
+    let matchedUnit = null;
+    if (hullNo) {
+      matchedUnit = (await query(
+        `SELECT * FROM bus_units WHERE UPPER(unit_code) = $1 OR UPPER(plate_number) = $1 LIMIT 1;`,
+        [hullNo]
+      )).rows[0] || null;
+    }
+
+    const hmAfter = b.hm_after !== null && b.hm_after !== undefined && b.hm_after !== '' ? Number(b.hm_after) : null;
+    const hmBefore = b.hm_before !== null && b.hm_before !== undefined && b.hm_before !== '' ? Number(b.hm_before) : null;
+    const hmDiff = b.hm_diff !== null && b.hm_diff !== undefined && b.hm_diff !== '' ? Number(b.hm_diff) : (hmAfter !== null && hmBefore !== null ? hmAfter - hmBefore : null);
+    const fmStart = b.flowmeter_start !== null && b.flowmeter_start !== undefined && b.flowmeter_start !== '' ? Number(b.flowmeter_start) : null;
+    const fmEnd = b.flowmeter_end !== null && b.flowmeter_end !== undefined && b.flowmeter_end !== '' ? Number(b.flowmeter_end) : null;
+    const fmDiff = b.flowmeter_diff !== null && b.flowmeter_diff !== undefined && b.flowmeter_diff !== '' ? Number(b.flowmeter_diff) : litersNum;
+    const avgCons = b.avg_consumption !== null && b.avg_consumption !== undefined && b.avg_consumption !== '' ? Number(b.avg_consumption) : null;
+    const opDate = /^\d{4}-\d{2}-\d{2}$/.test(String(b.operational_date || ''))
+      ? String(b.operational_date)
+      : new Date().toISOString().slice(0, 10);
+
+    const odoVal = hmAfter ?? (b.odometer_km ? Number(b.odometer_km) : 0);
+    const driverName = String(b.driver_name_receipt || b.driver_name || 'Driver').trim();
+    const unitCode = matchedUnit?.unit_code || hullNo || 'UNKNOWN';
+
+    const result = await query(
+      `INSERT INTO bus_fuel_logs (
+        client_submission_id, operational_date, driver_id, driver_nik, driver_name, vendor_code,
+        unit_id, unit_code, plate_number, odometer_km, liters, amount_idr,
+        is_full_tank, station_name, receipt_photo_url, driver_notes,
+        is_suspicious, suspicious_flags, suspicious_resolution_status, approval_status,
+        receipt_no, maintank_unit, hull_no, hm_before, hm_after, hm_diff,
+        flowmeter_start, flowmeter_end, flowmeter_diff, avg_consumption,
+        time_in, time_out, duration, fuelman_name, driver_name_receipt, department,
+        ocr_confidence, ocr_raw_text
+      ) VALUES (
+        $1, $2, NULL, $3, $4, $5,
+        $6, $7, $8, $9, $10, 0,
+        FALSE, $11, $12, $13,
+        FALSE, '[]'::jsonb, 'NONE', 'PENDING',
+        $14, $15, $16, $17, $18, $19,
+        $20, $21, $22, $23,
+        $24, $25, $26, $27, $28, $29,
+        $30, $31
+      ) RETURNING *, operational_date::text as operational_date;`,
+      [
+        submissionId, opDate, b.driver_nik || '-', driverName, matchedUnit?.vendor_code || 'PT. TDK',
+        matchedUnit?.id || null, unitCode, matchedUnit?.plate_number || null, odoVal, litersNum,
+        b.maintank_unit || 'MAINTANK', receiptUrl, b.notes || null,
+        b.receipt_no || null, b.maintank_unit || null, hullNo || null, hmBefore, hmAfter, hmDiff,
+        fmStart, fmEnd, fmDiff, avgCons,
+        b.time_in || null, b.time_out || null, b.duration || null,
+        b.fuelman_name || null, driverName, b.department || 'HRGA',
+        b.ocr_confidence ? Number(b.ocr_confidence) : null, b.ocr_raw_text || null
+      ]
+    );
+
+    res.json({ ok: true, data: result.rows[0] });
+  }));
+
+  // 9C. PENCATATAN PENGISIAN FUEL (TERMASUK OCR MAINTANK)
   app.post('/api/bus/fuel', authenticateToken, handle(async (req, res) => {
     const {
       client_submission_id,
@@ -1300,7 +1511,25 @@ export function registerBusMonitoring(app, { query, pool, authenticateToken }) {
       latitude,
       longitude,
       accuracy_m,
-      driver_notes
+      driver_notes,
+      receipt_no,
+      maintank_unit,
+      hull_no,
+      hm_before,
+      hm_after,
+      hm_diff,
+      flowmeter_start,
+      flowmeter_end,
+      flowmeter_diff,
+      avg_consumption,
+      time_in,
+      time_out,
+      duration,
+      fuelman_name,
+      driver_name_receipt,
+      department,
+      ocr_confidence,
+      ocr_raw_text
     } = req.body || {};
 
     const submissionId = client_submission_id || `FUEL-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
@@ -1309,41 +1538,44 @@ export function registerBusMonitoring(app, { query, pool, authenticateToken }) {
       return res.json({ ok: true, idempotent: true, data: existing, message: 'Data pengisian fuel sudah tercatat (idempotent).' });
     }
 
-    if (!unit_id || odometer_km === undefined || !liters || amount_idr === undefined) {
-      return res.status(400).json({ ok: false, error: 'Unit Bus, KM Odometer, Jumlah Liter, dan Nominal Fuel wajib diisi.' });
+    if (!liters || Number(liters) <= 0) {
+      return res.status(400).json({ ok: false, error: 'Jumlah Liter wajib diisi.' });
     }
 
     const receiptUrl = await resolvePhotoUrl(receipt_photo, 'fuel_receipt');
     if (!receiptUrl) {
-      return res.status(400).json({ ok: false, error: 'Foto Struk Fuel wajib diambil/diunggah.' });
+      return res.status(400).json({ ok: false, error: 'Foto Nota Fuel wajib diambil/diunggah.' });
     }
 
     const fullTank = Boolean(is_full_tank);
     const baUrl = await resolvePhotoUrl(berita_acara_file, 'berita_acara_fuel');
-    if (fullTank && !baUrl) {
-      return res.status(400).json({ ok: false, error: 'Upload Berita Acara wajib disertakan saat pengisian berstatus Full Tank!' });
-    }
 
-    const unit = (await query('SELECT * FROM bus_units WHERE id = $1;', [unit_id])).rows[0];
-    if (!unit) return res.status(404).json({ ok: false, error: 'Unit Bus tidak ditemukan.' });
+    let unit = null;
+    if (unit_id) {
+      unit = (await query('SELECT * FROM bus_units WHERE id = $1;', [unit_id])).rows[0] || null;
+    }
+    if (!unit && hull_no) {
+      unit = (await query('SELECT * FROM bus_units WHERE UPPER(unit_code) = UPPER($1) OR UPPER(plate_number) = UPPER($1) LIMIT 1;', [String(hull_no).trim()])).rows[0] || null;
+    }
 
     const driverAcc = (await query('SELECT * FROM bus_accounts WHERE UPPER(nik) = UPPER($1) LIMIT 1;', [req.user.nik])).rows[0];
 
     const flags = [];
     const litersNum = Number(liters);
-    const odoNum = Number(odometer_km);
-    const amountNum = Number(amount_idr);
-    const tankCap = Number(unit.tank_capacity_liters) || 250;
+    const odoNum = Number(odometer_km ?? hm_after ?? 0);
+    const amountNum = Number(amount_idr ?? 0);
+    const tankCap = Number(unit?.tank_capacity_liters) || 250;
 
     if (litersNum > tankCap * 1.1) {
       flags.push(`FUEL_EXCEEDS_TANK_CAPACITY (${litersNum} L > kapasitas ${tankCap} L)`);
     }
-    if (unit.last_odometer_km && odoNum < Number(unit.last_odometer_km) - 50) {
+    if (unit?.last_odometer_km && odoNum > 0 && odoNum < Number(unit.last_odometer_km) - 50) {
       flags.push(`FUEL_ODO_LOWER_THAN_UNIT_ODO (${odoNum} KM < ${unit.last_odometer_km} KM)`);
     }
 
     const isSuspicious = flags.length > 0;
     const opDate = operational_date || new Date().toISOString().slice(0, 10);
+    const unitCode = unit?.unit_code || (hull_no ? String(hull_no).trim().toUpperCase() : 'UNKNOWN');
 
     const result = await query(
       `INSERT INTO bus_fuel_logs (
@@ -1351,21 +1583,40 @@ export function registerBusMonitoring(app, { query, pool, authenticateToken }) {
         unit_id, unit_code, plate_number, trip_log_id, odometer_km, liters, amount_idr,
         is_full_tank, station_name, receipt_photo_url, berita_acara_url,
         fill_lat, fill_lng, fill_accuracy_m, driver_notes,
-        is_suspicious, suspicious_flags, suspicious_resolution_status, approval_status
+        is_suspicious, suspicious_flags, suspicious_resolution_status, approval_status,
+        receipt_no, maintank_unit, hull_no, hm_before, hm_after, hm_diff,
+        flowmeter_start, flowmeter_end, flowmeter_diff, avg_consumption,
+        time_in, time_out, duration, fuelman_name, driver_name_receipt, department,
+        ocr_confidence, ocr_raw_text
       ) VALUES (
         $1, $2, $3, $4, $5, $6,
         $7, $8, $9, $10, $11, $12, $13,
         $14, $15, $16, $17,
         $18, $19, $20, $21,
-        $22, $23, $24, 'PENDING'
+        $22, $23, $24, 'PENDING',
+        $25, $26, $27, $28, $29, $30,
+        $31, $32, $33, $34,
+        $35, $36, $37, $38, $39, $40,
+        $41, $42
       ) RETURNING *, operational_date::text as operational_date;`,
       [
-        submissionId, opDate, driverAcc?.id || null, req.user.nik, req.user.name, unit.vendor_code,
-        unit.id, unit.unit_code, unit.plate_number, trip_log_id ? Number(trip_log_id) : null,
+        submissionId, opDate, driverAcc?.id || null, req.user.nik, driver_name_receipt || req.user.name, unit?.vendor_code || driverAcc?.vendor_code || 'PT. TDK',
+        unit?.id || null, unitCode, unit?.plate_number || null, trip_log_id ? Number(trip_log_id) : null,
         odoNum, litersNum, amountNum,
-        fullTank, station_name || 'Fuel Station / Solar Industri', receiptUrl, baUrl,
+        fullTank, station_name || maintank_unit || 'MAINTANK', receiptUrl, baUrl,
         latitude ?? null, longitude ?? null, accuracy_m ?? null, driver_notes || null,
-        isSuspicious, JSON.stringify(flags), isSuspicious ? 'OPEN' : 'NONE'
+        isSuspicious, JSON.stringify(flags), isSuspicious ? 'OPEN' : 'NONE',
+        receipt_no || null, maintank_unit || null, hull_no ? String(hull_no).trim().toUpperCase() : null,
+        hm_before !== undefined && hm_before !== '' && hm_before !== null ? Number(hm_before) : null,
+        hm_after !== undefined && hm_after !== '' && hm_after !== null ? Number(hm_after) : null,
+        hm_diff !== undefined && hm_diff !== '' && hm_diff !== null ? Number(hm_diff) : null,
+        flowmeter_start !== undefined && flowmeter_start !== '' && flowmeter_start !== null ? Number(flowmeter_start) : null,
+        flowmeter_end !== undefined && flowmeter_end !== '' && flowmeter_end !== null ? Number(flowmeter_end) : null,
+        flowmeter_diff !== undefined && flowmeter_diff !== '' && flowmeter_diff !== null ? Number(flowmeter_diff) : null,
+        avg_consumption !== undefined && avg_consumption !== '' && avg_consumption !== null ? Number(avg_consumption) : null,
+        time_in || null, time_out || null, duration || null,
+        fuelman_name || null, driver_name_receipt || null, department || 'HRGA',
+        ocr_confidence ? Number(ocr_confidence) : null, ocr_raw_text || null
       ]
     );
 
@@ -1374,7 +1625,7 @@ export function registerBusMonitoring(app, { query, pool, authenticateToken }) {
       action: 'CREATE_FUEL_LOG',
       entityType: 'bus_fuel_logs',
       entityId: result.rows[0].id,
-      afterData: { unit_code: unit.unit_code, odometer_km: odoNum, liters: litersNum, amount_idr: amountNum, is_full_tank: fullTank }
+      afterData: { unit_code: unitCode, hull_no, receipt_no, odometer_km: odoNum, liters: litersNum }
     });
 
     res.json({ ok: true, data: result.rows[0] });

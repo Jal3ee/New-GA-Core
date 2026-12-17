@@ -48,6 +48,7 @@ const FinancePortal       = lazyWithRetry(() => import('./pages/portal/FinancePo
 const TicketingPage       = lazyWithRetry(() => import('./pages/transport/TicketingPage'));
 const BusMonitoringAdminPage = lazyWithRetry(() => import('./pages/transport/BusMonitoringAdminPage'));
 const DriverBusPwaPage    = lazyWithRetry(() => import('./pages/transport/DriverBusPwaPage'));
+const FuelOcrPwaPage      = lazyWithRetry(() => import('./pages/transport/FuelOcrPwaPage'));
 const SplRekapPage        = lazyWithRetry(() => import('./pages/transport/SplRekapPage'));
 const SplDriverPwaPage    = lazyWithRetry(() => import('./pages/transport/SplDriverPwaPage'));
 const SplApprovalPage     = lazyWithRetry(() => import('./pages/transport/SplApprovalPage'));
@@ -72,6 +73,7 @@ function App() {
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/finance-portal" element={<FinancePortal />} />
                 <Route path="/driver-bus-pwa" element={<DriverBusPwaPage />} />
+                <Route path="/fuel-pwa" element={<FuelOcrPwaPage />} />
                 <Route path="/bus-pwa" element={<Navigate to="/driver-bus-pwa" replace />} />
                 <Route path="/catering-pwa" element={<CateringInspectionPwaPage />} />
                 <Route path="/inspeksi-catering" element={<Navigate to="/catering-pwa" replace />} />

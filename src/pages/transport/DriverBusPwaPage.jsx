@@ -14,6 +14,7 @@ import {
   RefreshCw, LogOut, User, Clock, Navigation, ShieldAlert, FileText,
   Upload, Edit3, Check, X, Lock, Smartphone, Gauge, Users, ChevronRight
 } from 'lucide-react';
+import FuelOcrScanner from '../../components/transport/FuelOcrScanner';
 
 const OFFLINE_QUEUE_KEY = 'gacore_driver_bus_offline_queue_v1';
 const DRAFT_FORM_KEY = 'gacore_driver_bus_active_draft_v1';
@@ -1105,147 +1106,31 @@ export default function DriverBusPwaPage() {
             TAB 2: PENCATATAN PENGISIAN FUEL, STRUK & BERITA ACARA FULL TANK
         ============================================================ */}
         {activeTab === 'fuel' && (
-          <form onSubmit={handleFuelSubmit} className="p-4 rounded-2xl bg-[var(--card)] border border-[var(--border)] space-y-4">
-            <div>
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-700">
-                PENCATATAN BBM / SOLAR BUS
-              </span>
-              <h2 className="text-base font-bold text-[var(--foreground)] mt-1">Input Pengisian Fuel Bus</h2>
-              <p className="text-xs text-[var(--muted-foreground)]">
-                Unit Aktif: <strong>{currentUnit?.unit_code}</strong> ({currentUnit?.plate_number})
-              </p>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-bold text-[var(--foreground)] mb-1">Tanggal Isi</label>
-                <input
-                  type="date"
-                  value={fuelForm.operational_date}
-                  onChange={(e) => setFuelForm({ ...fuelForm, operational_date: e.target.value })}
-                  className="w-full px-3 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--foreground)]"
-                  required
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-[var(--foreground)] mb-1">KM Saat Pengisian</label>
-                <input
-                  type="number"
-                  step="0.1"
-                  placeholder="KM Odometer"
-                  value={fuelForm.odometer_km}
-                  onChange={(e) => setFuelForm({ ...fuelForm, odometer_km: e.target.value })}
-                  className="w-full px-3 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-mono font-bold text-[var(--foreground)]"
-                  required
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-bold text-[var(--foreground)] mb-1">Jumlah Liter Solar</label>
-                <input
-                  type="number"
-                  step="0.01"
-                  placeholder="Contoh: 120.5"
-                  value={fuelForm.liters}
-                  onChange={(e) => setFuelForm({ ...fuelForm, liters: e.target.value })}
-                  className="w-full px-3 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-bold text-amber-700"
-                  required
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-[var(--foreground)] mb-1">Nominal Fuel (Rp)</label>
-                <input
-                  type="number"
-                  placeholder="Contoh: 1850000"
-                  value={fuelForm.amount_idr}
-                  onChange={(e) => setFuelForm({ ...fuelForm, amount_idr: e.target.value })}
-                  className="w-full px-3 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-mono font-bold text-[var(--foreground)]"
-                  required
-                />
-              </div>
-            </div>
-
-            {/* Foto Struk Fuel dari Kamera */}
-            <div>
-              <label className="block text-xs font-bold text-[var(--foreground)] mb-1.5">
-                Mengambil Foto Struk Fuel dari Kamera
-              </label>
-              <label className="flex flex-col items-center justify-center p-4 rounded-2xl border-2 border-dashed border-[var(--border)] bg-[var(--background)] hover:border-amber-500 cursor-pointer">
-                {fuelForm.receipt_photo ? (
-                  <div className="space-y-2 text-center">
-                    <img src={fuelForm.receipt_photo} alt="Struk Fuel" className="max-h-36 rounded-xl mx-auto" />
-                    <span className="text-xs text-emerald-700 font-bold block">✓ Foto Struk Fuel Tersimpan</span>
-                  </div>
-                ) : (
-                  <div className="text-center space-y-1 py-2">
-                    <Camera className="w-7 h-7 text-amber-700 mx-auto" />
-                    <span className="text-xs font-bold text-[var(--foreground)] block">Foto Struk / Bukti Dispenser Fuel</span>
-                  </div>
-                )}
-                <input
-                  type="file"
-                  accept="image/*"
-                  capture="environment"
-                  onChange={(e) => handlePhotoCapture(e, (val) => setFuelForm((prev) => ({ ...prev, receipt_photo: val })))}
-                  className="hidden"
-                />
-              </label>
-            </div>
-
-            {/* Centang Status Pengisian Full Tank & Upload Berita Acara */}
-            <div className="p-3.5 rounded-2xl bg-[var(--background)] border border-[var(--border)] space-y-3">
-              <label className="flex items-center gap-2.5 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={fuelForm.is_full_tank}
-                  onChange={(e) => setFuelForm({ ...fuelForm, is_full_tank: e.target.checked })}
-                  className="w-4 h-4 rounded accent-amber-500"
-                />
-                <span className="text-xs font-bold text-[var(--foreground)]">
-                  Centang Status Pengisian FULL TANK
-                </span>
-              </label>
-
-              {fuelForm.is_full_tank && (
-                <div className="pt-2 border-t border-[var(--border)] space-y-2">
-                  <label className="block text-xs font-bold text-amber-700">
-                    Upload Berita Acara Full Tank (Wajib saat Full Tank)
-                  </label>
-                  <label className="flex flex-col items-center justify-center p-3.5 rounded-xl border border-dashed border-amber-500/50 bg-amber-500/5 cursor-pointer">
-                    {fuelForm.berita_acara_file ? (
-                      <span className="text-xs text-emerald-700 font-bold">
-                        ✓ Dokumen / Foto Berita Acara Full Tank Siap Dikirim
-                      </span>
-                    ) : (
-                      <div className="text-center space-y-1">
-                        <Upload className="w-6 h-6 text-amber-700 mx-auto" />
-                        <span className="text-xs font-semibold text-amber-200 block">
-                          Foto / Upload Lembar Berita Acara Full Tank
-                        </span>
-                      </div>
-                    )}
-                    <input
-                      type="file"
-                      accept="image/*,application/pdf"
-                      capture="environment"
-                      onChange={(e) => handlePhotoCapture(e, (val) => setFuelForm((prev) => ({ ...prev, berita_acara_file: val })))}
-                      className="hidden"
-                    />
-                  </label>
-                </div>
-              )}
-            </div>
-
-            <button
-              type="submit"
-              disabled={submitting}
-              className="w-full py-3.5 rounded-2xl bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white font-bold text-sm shadow-lg shadow-amber-500/20"
-            >
-              {submitting ? 'Menyimpan Data Fuel...' : 'Kirim Pencatatan Fuel Bus'}
-            </button>
-          </form>
+          <FuelOcrScanner
+            defaultDriverName={driver?.name || ''}
+            defaultHullNo={currentUnit?.unit_code || ''}
+            onSubmitRecord={async (ocrPayload) => {
+              const payload = {
+                ...ocrPayload,
+                client_submission_id: `FUEL-OCR-${driver?.nik || 'DRV'}-${Date.now()}`,
+                unit_id: currentUnit?.id || null,
+                odometer_km: ocrPayload.hm_after ?? 0,
+                amount_idr: 0,
+                is_full_tank: false,
+                station_name: ocrPayload.maintank_unit || 'MAINTANK'
+              };
+              if (!isOnline) {
+                const queue = loadOfflineQueue();
+                const nextQueue = [...queue, { id: payload.client_submission_id, action: 'FUEL', payload, created_at: new Date().toISOString() }];
+                saveOfflineQueue(nextQueue);
+                setOfflineQueue(nextQueue);
+                toast.info('Offline: Data OCR Fuel disimpan ke antrian & akan dikirim saat online.');
+                return;
+              }
+              await busApi.submitFuel(payload);
+              await syncAllData(true);
+            }}
+          />
         )}
 
         {/* ============================================================

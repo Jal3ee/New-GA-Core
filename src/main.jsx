@@ -6,6 +6,7 @@ import { Toaster } from 'sonner';
 const pathname = window.location.pathname;
 const isPublicReimb = /^\/cek-reimb(?:ursement|uresement)\/?$/.test(pathname);
 const isPublicSpl = /^\/spl-(?:pwa|approval\/[^/]+)\/?$/.test(pathname);
+const isPublicFuel = /^\/fuel-pwa\/?$/.test(pathname);
 
 if (isPublicReimb) {
   import('./pages/public/PublicReimbursementPage.jsx').then(({ default: Page }) => {
@@ -33,6 +34,28 @@ if (isPublicReimb) {
             <Routes>
               <Route path="/spl-pwa" element={<SplDriverPwaPage />} />
               <Route path="/spl-approval/:token" element={<SplApprovalPage />} />
+            </Routes>
+          </Suspense>
+        </BrowserRouter>
+      </StrictMode>
+    );
+  });
+} else if (isPublicFuel) {
+  const FuelOcrPwaPage = lazy(() => import('./pages/transport/FuelOcrPwaPage.jsx'));
+  import('./index.css').then(() => {
+    createRoot(document.getElementById('root')).render(
+      <StrictMode>
+        <BrowserRouter>
+          <Toaster position="top-right" richColors />
+          <Suspense
+            fallback={
+              <div className="flex h-screen items-center justify-center bg-[var(--background)] text-sm text-[var(--muted-foreground)]">
+                Memuat halaman...
+              </div>
+            }
+          >
+            <Routes>
+              <Route path="/fuel-pwa" element={<FuelOcrPwaPage />} />
             </Routes>
           </Suspense>
         </BrowserRouter>

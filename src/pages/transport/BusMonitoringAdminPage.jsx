@@ -879,53 +879,71 @@ export default function BusMonitoringAdminPage() {
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="border-b border-[var(--border)] text-[var(--muted-foreground)] uppercase">
-                    <th className="py-3 px-3">Tanggal</th>
-                    <th className="py-3 px-3">Vendor & Unit</th>
-                    <th className="py-3 px-3">Driver</th>
-                    <th className="py-3 px-3">KM Saat Isi</th>
-                    <th className="py-3 px-3">Liter & Nominal</th>
-                    <th className="py-3 px-3">Status Full Tank</th>
-                    <th className="py-3 px-3">Struk Fuel & Berita Acara</th>
+                    <th className="py-3 px-3">Tanggal & No Nota</th>
+                    <th className="py-3 px-3">Maintank & No Lambung</th>
+                    <th className="py-3 px-3">HM (Sblm → Terkini)</th>
+                    <th className="py-3 px-3">Liter & Flowmeter</th>
+                    <th className="py-3 px-3">Fuelman & Driver</th>
+                    <th className="py-3 px-3">Nota Fuel</th>
                     <th className="py-3 px-3">Approval</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border)]">
                   {filteredFuels.map((f) => (
                     <tr key={f.id} className="hover:bg-[var(--muted)]/40">
-                      <td className="py-3 px-3 font-bold">{f.operational_date}</td>
                       <td className="py-3 px-3">
-                        <span className="font-bold">PT. {f.vendor_code}</span>
-                        <div>{f.unit_code} • {f.plate_number}</div>
+                        <div className="font-bold font-mono">{f.operational_date}</div>
+                        <div className="text-[11px] font-mono text-[var(--primary)]">{f.receipt_no || '-'}</div>
                       </td>
                       <td className="py-3 px-3">
-                        <div className="font-semibold">{f.driver_name}</div>
-                        <div className="text-[var(--muted-foreground)]">{f.driver_nik}</div>
+                        <div className="font-bold">{f.hull_no || f.unit_code}</div>
+                        <div className="text-[11px] text-[var(--muted-foreground)]">
+                          {f.maintank_unit || f.station_name || '-'}
+                        </div>
                       </td>
-                      <td className="py-3 px-3 font-mono font-bold">{Number(f.odometer_km).toLocaleString('id-ID')} KM</td>
-                      <td className="py-3 px-3">
-                        <div className="font-bold text-amber-600">{f.liters} Liter</div>
-                        <div className="font-mono">Rp {Number(f.amount_idr).toLocaleString('id-ID')}</div>
-                      </td>
-                      <td className="py-3 px-3">
-                        {f.is_full_tank ? (
-                          <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 font-bold">✓ FULL TANK</span>
+                      <td className="py-3 px-3 font-mono">
+                        {f.hm_before !== null && f.hm_before !== undefined ? (
+                          <div>
+                            <span className="font-bold">{Number(f.hm_before).toLocaleString('id-ID')}</span>
+                            {' → '}
+                            <span className="font-bold">{Number(f.hm_after || f.odometer_km).toLocaleString('id-ID')}</span>
+                            {f.hm_diff !== null && (
+                              <div className="text-[11px] text-[var(--muted-foreground)]">Selisih: {f.hm_diff}</div>
+                            )}
+                          </div>
                         ) : (
-                          <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-600">Reguler</span>
+                          <span className="font-bold">{Number(f.odometer_km || 0).toLocaleString('id-ID')}</span>
                         )}
+                      </td>
+                      <td className="py-3 px-3">
+                        <div className="font-bold text-amber-600">
+                          {f.liters} Liter {f.avg_consumption ? `(${f.avg_consumption} km/L)` : ''}
+                        </div>
+                        {f.flowmeter_start && (
+                          <div className="text-[11px] font-mono text-[var(--muted-foreground)]">
+                            FM: {f.flowmeter_start} → {f.flowmeter_end}
+                          </div>
+                        )}
+                      </td>
+                      <td className="py-3 px-3">
+                        <div className="font-semibold">{f.driver_name_receipt || f.driver_name}</div>
+                        <div className="text-[11px] text-[var(--muted-foreground)]">
+                          Fuelman: {f.fuelman_name || '-'}
+                        </div>
                       </td>
                       <td className="py-3 px-3">
                         <div className="flex flex-wrap items-center gap-1.5">
                           {f.receipt_photo_url && (
                             <button
-                              onClick={() => setMediaModal({ title: `Struk Fuel — ${f.unit_code}`, url: f.receipt_photo_url, meta: `${f.liters} Liter • Rp ${Number(f.amount_idr).toLocaleString('id-ID')}` })}
+                              onClick={() => setMediaModal({ title: `Nota Fuel — ${f.hull_no || f.unit_code}`, url: f.receipt_photo_url, meta: `${f.receipt_no || ''} • ${f.liters} Liter` })}
                               className="px-2.5 py-1 rounded bg-amber-50 text-amber-700 border border-amber-200 font-semibold hover:bg-amber-100"
                             >
-                              Lihat Struk
+                              Lihat Nota
                             </button>
                           )}
                           {f.berita_acara_url && (
                             <button
-                              onClick={() => setMediaModal({ title: `Berita Acara Full Tank — ${f.unit_code}`, url: f.berita_acara_url, meta: `Driver: ${f.driver_name} • Tanggal: ${f.operational_date}` })}
+                              onClick={() => setMediaModal({ title: `Berita Acara — ${f.unit_code}`, url: f.berita_acara_url, meta: `Driver: ${f.driver_name} • Tanggal: ${f.operational_date}` })}
                               className="px-2.5 py-1 rounded bg-purple-50 text-purple-700 border border-purple-200 font-semibold hover:bg-purple-100"
                             >
                               Berita Acara

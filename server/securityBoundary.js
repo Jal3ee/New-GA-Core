@@ -31,6 +31,7 @@ export function registerSecurityBoundary(app,{authenticateToken,requireRole}) {
     if(req.method==='POST' && route==='/public/spl/submit')return next();
     if(req.method==='GET' && route.startsWith('/public/spl/approval/'))return next();
     if(req.method==='POST' && route.startsWith('/public/spl/approval/'))return next();
+    if(req.method==='POST' && route==='/public/fuel-ocr/submit')return next();
     if(req.method==='POST' && (route==='/auth/login'||route==='/bus/auth/login'||route==='/action'&&req.body?.action==='LOGIN'))return next();
     if(req.method==='GET'&&route==='/health')return res.json({status:'online',system:'GA Core API'});
     if(req.method==='GET'&&route==='/cron/check-expiring'){
