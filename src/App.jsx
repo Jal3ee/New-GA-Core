@@ -47,6 +47,7 @@ const InvoiceDashboardPage= lazyWithRetry(() => import('./pages/docs/InvoiceDash
 const FinancePortal       = lazyWithRetry(() => import('./pages/portal/FinancePortal'));
 const TicketingPage       = lazyWithRetry(() => import('./pages/transport/TicketingPage'));
 const BusMonitoringAdminPage = lazyWithRetry(() => import('./pages/transport/BusMonitoringAdminPage'));
+const FuelManagementPage  = lazyWithRetry(() => import('./pages/transport/FuelManagementPage'));
 const DriverBusPwaPage    = lazyWithRetry(() => import('./pages/transport/DriverBusPwaPage'));
 const FuelOcrPwaPage      = lazyWithRetry(() => import('./pages/transport/FuelOcrPwaPage'));
 const SplRekapPage        = lazyWithRetry(() => import('./pages/transport/SplRekapPage'));
@@ -109,6 +110,7 @@ function App() {
                 {/* Travel & Transport */}
                 <Route path="/transport" element={<Navigate to="/transport/ticketing" replace />} />
                 <Route path="/transport/ticketing" element={<TicketingPage />} />
+                <Route path="/transport/fuel" element={<FuelManagementPage />} />
                 <Route path="/transport/bus-monitoring" element={<BusMonitoringAdminPage />} />
                 <Route path="/transport/spl" element={<SplRekapPage />} />
 

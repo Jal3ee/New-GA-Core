@@ -2033,4 +2033,191 @@ export function registerBusMonitoring(app, { query, pool, authenticateToken }) {
       retention: updatedSettings.rows[0]
     });
   }));
+
+  // ====================================================================
+  // 14. STANDALONE FUEL MANAGEMENT CRUD (MAINTANK OCR & MANUAL)
+  // ====================================================================
+  app.get('/api/fuel-logs', authenticateToken, handle(async (req, res) => {
+    await ensureBusMonitoring();
+    const startDate = String(req.query.start_date || '').slice(0, 10);
+    const endDate = String(req.query.end_date || '').slice(0, 10);
+    const maintank = String(req.query.maintank || '').trim();
+    const hullNo = String(req.query.hull_no || '').trim().toUpperCase();
+
+    const params = [];
+    const clauses = ['COALESCE(is_archived, FALSE) = FALSE'];
+
+    if (/^\d{4}-\d{2}-\d{2}$/.test(startDate) && /^\d{4}-\d{2}-\d{2}$/.test(endDate)) {
+      params.push(startDate, endDate);
+      clauses.push(`operational_date BETWEEN $${params.length - 1} AND $${params.length}`);
+    }
+    if (maintank && maintank !== 'all') {
+      params.push(maintank);
+      clauses.push(`COALESCE(maintank_unit, station_name) = $${params.length}`);
+    }
+    if (hullNo && hullNo !== 'ALL') {
+      params.push(hullNo);
+      clauses.push(`UPPER(COALESCE(hull_no, unit_code)) = $${params.length}`);
+    }
+
+    const result = await query(
+      `SELECT *, operational_date::text as operational_date
+       FROM bus_fuel_logs
+       WHERE ${clauses.join(' AND ')}
+       ORDER BY operational_date DESC, id DESC;`,
+      params
+    );
+    res.json({ ok: true, data: result.rows });
+  }));
+
+  app.post('/api/fuel-logs', authenticateToken, handle(async (req, res) => {
+    await ensureBusMonitoring();
+    const b = req.body || {};
+    const litersNum = Number(b.liters);
+    if (!Number.isFinite(litersNum) || litersNum <= 0) {
+      return res.status(400).json({ ok: false, error: 'Jumlah Isi (Liter) wajib diisi dan lebih dari 0.' });
+    }
+    const hullNo = String(b.hull_no || b.unit_code || '').trim().toUpperCase();
+    if (!hullNo) {
+      return res.status(400).json({ ok: false, error: 'No Lambung wajib diisi.' });
+    }
+    const opDate = /^\d{4}-\d{2}-\d{2}$/.test(String(b.operational_date || ''))
+      ? String(b.operational_date)
+      : new Date().toISOString().slice(0, 10);
+
+    const receiptUrl = b.receipt_photo ? await resolvePhotoUrl(b.receipt_photo, 'fuel_receipt') : '';
+    const hmBefore = b.hm_before !== '' && b.hm_before !== null && b.hm_before !== undefined ? Number(b.hm_before) : null;
+    const hmAfter = b.hm_after !== '' && b.hm_after !== null && b.hm_after !== undefined ? Number(b.hm_after) : null;
+    const hmDiff = b.hm_diff !== '' && b.hm_diff !== null && b.hm_diff !== undefined
+      ? Number(b.hm_diff)
+      : (hmBefore !== null && hmAfter !== null ? hmAfter - hmBefore : null);
+    const fmStart = b.flowmeter_start !== '' && b.flowmeter_start !== null && b.flowmeter_start !== undefined ? Number(b.flowmeter_start) : null;
+    const fmEnd = b.flowmeter_end !== '' && b.flowmeter_end !== null && b.flowmeter_end !== undefined ? Number(b.flowmeter_end) : null;
+    const fmDiff = b.flowmeter_diff !== '' && b.flowmeter_diff !== null && b.flowmeter_diff !== undefined ? Number(b.flowmeter_diff) : litersNum;
+    const avgCons = b.avg_consumption !== '' && b.avg_consumption !== null && b.avg_consumption !== undefined ? Number(b.avg_consumption) : null;
+    const driverName = String(b.driver_name_receipt || b.driver_name || 'Driver').trim();
+    const submissionId = b.client_submission_id || `FUEL-ADM-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
+
+    const result = await query(
+      `INSERT INTO bus_fuel_logs (
+        client_submission_id, operational_date, driver_nik, driver_name, vendor_code,
+        unit_code, odometer_km, liters, amount_idr, is_full_tank, station_name,
+        receipt_photo_url, driver_notes, approval_status,
+        receipt_no, maintank_unit, hull_no, hm_before, hm_after, hm_diff,
+        flowmeter_start, flowmeter_end, flowmeter_diff, avg_consumption,
+        time_in, time_out, duration, fuelman_name, driver_name_receipt, department,
+        ocr_confidence, ocr_raw_text
+      ) VALUES (
+        $1, $2, $3, $4, 'PT. TDK',
+        $5, $6, $7, 0, FALSE, $8,
+        $9, $10, $11,
+        $12, $13, $14, $15, $16, $17,
+        $18, $19, $20, $21,
+        $22, $23, $24, $25, $26, $27,
+        $28, $29
+      ) RETURNING *, operational_date::text as operational_date;`,
+      [
+        submissionId, opDate, req.user?.nik || '-', driverName,
+        hullNo, hmAfter ?? 0, litersNum, b.maintank_unit || 'MAINTANK',
+        receiptUrl, b.notes || b.driver_notes || null, b.approval_status || 'PENDING',
+        b.receipt_no || null, b.maintank_unit || null, hullNo, hmBefore, hmAfter, hmDiff,
+        fmStart, fmEnd, fmDiff, avgCons,
+        b.time_in || null, b.time_out || null, b.duration || null,
+        b.fuelman_name || null, driverName, b.department || 'HRGA',
+        b.ocr_confidence ? Number(b.ocr_confidence) : null, b.ocr_raw_text || null
+      ]
+    );
+    res.json({ ok: true, data: result.rows[0] });
+  }));
+
+  app.put('/api/fuel-logs/:id', authenticateToken, handle(async (req, res) => {
+    await ensureBusMonitoring();
+    const id = Number(req.params.id);
+    const b = req.body || {};
+    const existing = (await query('SELECT * FROM bus_fuel_logs WHERE id = $1;', [id])).rows[0];
+    if (!existing) return res.status(404).json({ ok: false, error: 'Data fuel tidak ditemukan.' });
+
+    const litersNum = b.liters !== undefined ? Number(b.liters) : Number(existing.liters);
+    if (!Number.isFinite(litersNum) || litersNum <= 0) {
+      return res.status(400).json({ ok: false, error: 'Jumlah Isi (Liter) wajib lebih dari 0.' });
+    }
+    const hullNo = String(b.hull_no ?? existing.hull_no ?? existing.unit_code ?? '').trim().toUpperCase();
+    const opDate = /^\d{4}-\d{2}-\d{2}$/.test(String(b.operational_date || ''))
+      ? String(b.operational_date)
+      : String(existing.operational_date).slice(0, 10);
+
+    const hmBefore = b.hm_before !== undefined ? (b.hm_before === '' || b.hm_before === null ? null : Number(b.hm_before)) : existing.hm_before;
+    const hmAfter = b.hm_after !== undefined ? (b.hm_after === '' || b.hm_after === null ? null : Number(b.hm_after)) : existing.hm_after;
+    const hmDiff = b.hm_diff !== undefined ? (b.hm_diff === '' || b.hm_diff === null ? null : Number(b.hm_diff)) : existing.hm_diff;
+    const fmStart = b.flowmeter_start !== undefined ? (b.flowmeter_start === '' || b.flowmeter_start === null ? null : Number(b.flowmeter_start)) : existing.flowmeter_start;
+    const fmEnd = b.flowmeter_end !== undefined ? (b.flowmeter_end === '' || b.flowmeter_end === null ? null : Number(b.flowmeter_end)) : existing.flowmeter_end;
+    const fmDiff = b.flowmeter_diff !== undefined ? (b.flowmeter_diff === '' || b.flowmeter_diff === null ? null : Number(b.flowmeter_diff)) : existing.flowmeter_diff;
+    const avgCons = b.avg_consumption !== undefined ? (b.avg_consumption === '' || b.avg_consumption === null ? null : Number(b.avg_consumption)) : existing.avg_consumption;
+    const driverName = b.driver_name_receipt !== undefined ? String(b.driver_name_receipt).trim() : (existing.driver_name_receipt || existing.driver_name);
+    const receiptUrl = b.receipt_photo ? await resolvePhotoUrl(b.receipt_photo, 'fuel_receipt') : existing.receipt_photo_url;
+
+    const updated = await query(
+      `UPDATE bus_fuel_logs
+       SET operational_date = $1,
+           receipt_no = $2,
+           maintank_unit = $3,
+           station_name = COALESCE($3, station_name),
+           hull_no = $4,
+           unit_code = $4,
+           hm_before = $5,
+           hm_after = $6,
+           odometer_km = COALESCE($6, odometer_km),
+           hm_diff = $7,
+           liters = $8,
+           flowmeter_start = $9,
+           flowmeter_end = $10,
+           flowmeter_diff = $11,
+           avg_consumption = $12,
+           time_in = $13,
+           time_out = $14,
+           duration = $15,
+           fuelman_name = $16,
+           driver_name_receipt = $17,
+           driver_name = $17,
+           department = $18,
+           driver_notes = $19,
+           approval_status = $20,
+           receipt_photo_url = $21,
+           updated_at = NOW()
+       WHERE id = $22
+       RETURNING *, operational_date::text as operational_date;`,
+      [
+        opDate,
+        b.receipt_no ?? existing.receipt_no,
+        b.maintank_unit ?? existing.maintank_unit,
+        hullNo,
+        hmBefore,
+        hmAfter,
+        hmDiff,
+        litersNum,
+        fmStart,
+        fmEnd,
+        fmDiff,
+        avgCons,
+        b.time_in ?? existing.time_in,
+        b.time_out ?? existing.time_out,
+        b.duration ?? existing.duration,
+        b.fuelman_name ?? existing.fuelman_name,
+        driverName,
+        b.department ?? existing.department,
+        b.notes ?? b.driver_notes ?? existing.driver_notes,
+        b.approval_status ?? existing.approval_status,
+        receiptUrl,
+        id
+      ]
+    );
+    res.json({ ok: true, data: updated.rows[0] });
+  }));
+
+  app.delete('/api/fuel-logs/:id', authenticateToken, handle(async (req, res) => {
+    await ensureBusMonitoring();
+    const id = Number(req.params.id);
+    await query('DELETE FROM bus_fuel_logs WHERE id = $1;', [id]);
+    res.json({ ok: true });
+  }));
 }

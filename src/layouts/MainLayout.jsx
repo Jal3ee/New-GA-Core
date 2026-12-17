@@ -72,7 +72,7 @@ export function MainLayout() {
         icon: Truck,
         subItems: [
           { label: 'Ticketing Database', path: '/transport/ticketing' },
-          { label: 'Pengawasan Bus & Fuel', path: '/transport/bus-monitoring' },
+          { label: 'Fuel Management', path: '/transport/fuel' },
           { label: 'SPL Driver', path: '/transport/spl' }
         ]
       },
