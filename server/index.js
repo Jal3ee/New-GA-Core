@@ -191,7 +191,7 @@ app.post('/api/public/catering-inspection/submit', publicRateLimit, async (req, 
   }
 });
 
-app.use('/uploads', authenticateToken, express.static(path.resolve(__dirname, '../public/uploads')));
+app.use('/uploads', express.static(path.resolve(__dirname, '../public/uploads')));
 
 // ====================================================================
 // HEALTH & DIAGNOSTIC ENDPOINTS
