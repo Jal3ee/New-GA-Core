@@ -28,8 +28,20 @@ function computeHours(startTime, endTime) {
   };
 }
 
+function toLocalYmd(dateObj) {
+  const y = dateObj.getFullYear();
+  const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+  const d = String(dateObj.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
 export default function SplDriverPwaPage() {
-  const todayStr = new Date().toISOString().slice(0, 10);
+  const todayStr = useMemo(() => toLocalYmd(new Date()), []);
+  const minDateStr = useMemo(() => {
+    const d = new Date();
+    d.setDate(d.getDate() - 7);
+    return toLocalYmd(d);
+  }, []);
   const [drivers, setDrivers] = useState([]);
   const [site, setSite] = useState('LBCT');
   const [selectedDriverId, setSelectedDriverId] = useState('');
@@ -69,14 +81,24 @@ export default function SplDriverPwaPage() {
     [startTime, endTime]
   );
 
+  const isSundayDate = useMemo(() => {
+    const parts = String(splDate || '').split('-').map(Number);
+    if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) return false;
+    return new Date(parts[0], parts[1] - 1, parts[2]).getDay() === 0;
+  }, [splDate]);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!selectedDriver) {
       toast.error('Silakan pilih nama driver terlebih dahulu.');
       return;
     }
+    if (!splDate || splDate < minDateStr) {
+      toast.error('Pengajuan SPL maksimal mundur 7 hari dari hari ini.');
+      return;
+    }
     if (!requesterName.trim()) {
-      toast.error('Nama user pemberi perintah wajib diisi.');
+      toast.error('Nama user wajib diisi.');
       return;
     }
     setSubmitting(true);
@@ -232,7 +254,7 @@ export default function SplDriverPwaPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)] pb-24">
+    <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)] pb-8">
       <header className="sticky top-0 z-20 bg-[var(--card)] border-b border-[var(--border)] px-4 py-3 flex items-center justify-between">
         <div className="flex items-center gap-2.5">
           <div className="w-9 h-9 rounded-xl bg-[var(--primary)]/10 text-[var(--primary)] flex items-center justify-center">
@@ -312,10 +334,23 @@ export default function SplDriverPwaPage() {
             <input
               type="date"
               required
+              min={minDateStr}
               value={splDate}
               onChange={(e) => setSplDate(e.target.value)}
               className="w-full px-3.5 py-2.5 text-xs bg-[var(--background)] border border-[var(--border)] rounded-xl outline-none font-mono"
             />
+            <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px]">
+              <span className="text-[var(--muted-foreground)]">Maks. mundur 7 hari ({minDateStr})</span>
+              <span
+                className={`px-2 py-0.5 rounded-full font-semibold ${
+                  isSundayDate
+                    ? 'bg-rose-500/10 text-rose-700 border border-rose-500/20'
+                    : 'bg-sky-500/10 text-sky-700 border border-sky-500/20'
+                }`}
+              >
+                {isSundayDate ? 'Hari Minggu (s/d Site Manager)' : 'Hari Kerja (Senin–Sabtu)'}
+              </span>
+            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
@@ -342,7 +377,7 @@ export default function SplDriverPwaPage() {
           </div>
 
           <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-[var(--primary)]/5 border border-[var(--primary)]/20 text-xs">
-            <span className="text-[var(--muted-foreground)] font-medium">Total Jam Lembur</span>
+            <span className="text-[var(--muted-foreground)] font-medium">Total Jam Kerja</span>
             <span className="font-bold font-mono text-[var(--primary)]">
               {durationInfo.hours} Jam {durationInfo.crossMidnight ? '(Lintas Tengah Malam)' : ''}
             </span>
@@ -374,21 +409,18 @@ export default function SplDriverPwaPage() {
             />
           </div>
         </section>
-      </form>
 
-      <div className="fixed bottom-0 inset-x-0 bg-[var(--card)] border-t border-[var(--border)] p-3 z-20">
-        <div className="max-w-lg mx-auto">
+        <div className="pt-1 pb-4">
           <button
             type="submit"
-            form="splPwaForm"
             disabled={submitting}
-            className="w-full py-3 rounded-xl bg-[var(--primary)] text-white text-sm font-bold flex items-center justify-center gap-2 hover:opacity-90 transition-opacity disabled:opacity-50 cursor-pointer"
+            className="w-full py-3.5 px-4 rounded-xl bg-[var(--primary)] text-white text-sm font-bold flex items-center justify-center gap-2 hover:opacity-90 transition-opacity disabled:opacity-50 cursor-pointer shadow-sm"
           >
             <Send className="w-4 h-4" />
             {submitting ? 'Mengajukan SPL...' : 'Ajukan SPL & Buat Link TTD'}
           </button>
         </div>
-      </div>
+      </form>
     </div>
   );
 }

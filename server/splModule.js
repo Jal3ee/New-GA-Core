@@ -41,22 +41,35 @@ CREATE TABLE IF NOT EXISTS spl_records (
   rejection_reason TEXT,
   rejected_by_stage VARCHAR(30),
   rejected_by_name VARCHAR(150),
+  is_holiday BOOLEAN NOT NULL DEFAULT FALSE,
+  site_manager_signer_name VARCHAR(150),
+  site_manager_signature_data TEXT,
+  site_manager_signed_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+ALTER TABLE spl_records ADD COLUMN IF NOT EXISTS is_holiday BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE spl_records ADD COLUMN IF NOT EXISTS site_manager_signer_name VARCHAR(150);
+ALTER TABLE spl_records ADD COLUMN IF NOT EXISTS site_manager_signature_data TEXT;
+ALTER TABLE spl_records ADD COLUMN IF NOT EXISTS site_manager_signed_at TIMESTAMPTZ;
+
 CREATE TABLE IF NOT EXISTS spl_signer_profiles (
-  role_key VARCHAR(30) PRIMARY KEY CHECK (role_key IN ('supervisor', 'superintendent')),
+  role_key VARCHAR(30) PRIMARY KEY,
   signer_name VARCHAR(150) NOT NULL,
   signature_data TEXT NOT NULL DEFAULT '',
   updated_by VARCHAR(100),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+ALTER TABLE spl_signer_profiles DROP CONSTRAINT IF EXISTS spl_signer_profiles_role_key_check;
+ALTER TABLE spl_signer_profiles ADD CONSTRAINT spl_signer_profiles_role_key_check CHECK (role_key IN ('supervisor', 'superintendent', 'site_manager'));
+
 INSERT INTO spl_signer_profiles (role_key, signer_name, signature_data)
 VALUES
   ('supervisor', 'Kamila Adhiba', ''),
-  ('superintendent', 'Ari Susanto', '')
+  ('superintendent', 'Ari Susanto', ''),
+  ('site_manager', 'Abdul Rohman', '')
 ON CONFLICT (role_key) DO NOTHING;
 
 CREATE TABLE IF NOT EXISTS spl_settings (
@@ -109,6 +122,31 @@ function formatDateYmd(val) {
   return str.slice(0, 10);
 }
 
+function isSundayYmd(ymd) {
+  const parts = String(ymd || '').split('-').map(Number);
+  if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) return false;
+  return new Date(parts[0], parts[1] - 1, parts[2]).getDay() === 0;
+}
+
+function getMakassarTodayYmd() {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Makassar',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).formatToParts(new Date());
+  const y = parts.find((p) => p.type === 'year')?.value;
+  const m = parts.find((p) => p.type === 'month')?.value;
+  const d = parts.find((p) => p.type === 'day')?.value;
+  return `${y}-${m}-${d}`;
+}
+
+function addDaysYmd(ymd, deltaDays) {
+  const [y, m, d] = ymd.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + deltaDays));
+  return dt.toISOString().slice(0, 10);
+}
+
 function sanitizePublicSplRecord(row) {
   if (!row) return null;
   return {
@@ -120,6 +158,7 @@ function sanitizePublicSplRecord(row) {
     driver_name: row.driver_name,
     department: row.department,
     spl_date: formatDateYmd(row.spl_date),
+    is_holiday: Boolean(row.is_holiday) || isSundayYmd(formatDateYmd(row.spl_date)),
     start_time: row.start_time,
     end_time: row.end_time,
     total_hours: Number(row.total_hours || 0),
@@ -136,6 +175,9 @@ function sanitizePublicSplRecord(row) {
     superintendent_signer_name: row.superintendent_signer_name,
     superintendent_signed_at: row.superintendent_signed_at,
     has_superintendent_signature: Boolean(row.superintendent_signature_data),
+    site_manager_signer_name: row.site_manager_signer_name,
+    site_manager_signed_at: row.site_manager_signed_at,
+    has_site_manager_signature: Boolean(row.site_manager_signature_data),
     rejection_reason: row.rejection_reason || '',
     rejected_by_stage: row.rejected_by_stage || '',
     rejected_by_name: row.rejected_by_name || '',
@@ -213,26 +255,31 @@ export function registerSplRoutes(app, { query, publicRateLimit }) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(splDate)) {
         return res.status(400).json({ ok: false, error: 'Tanggal SPL tidak valid.' });
       }
+      const minAllowedDate = addDaysYmd(getMakassarTodayYmd(), -7);
+      if (splDate < minAllowedDate) {
+        return res.status(400).json({ ok: false, error: 'Pengajuan SPL maksimal mundur 7 hari dari hari ini.' });
+      }
       if (!/^\d{2}:\d{2}$/.test(startTime) || !/^\d{2}:\d{2}$/.test(endTime)) {
         return res.status(400).json({ ok: false, error: 'Jam mulai dan jam berakhir wajib diisi.' });
       }
       if (!requesterName) {
-        return res.status(400).json({ ok: false, error: 'Nama user pemberi perintah wajib diisi.' });
+        return res.status(400).json({ ok: false, error: 'Nama user wajib diisi.' });
       }
 
       const totalHours = calculateSplHours(startTime, endTime);
+      const isHoliday = isSundayYmd(splDate);
       const token = crypto.randomBytes(12).toString('hex');
 
       const inserted = await query(
         `INSERT INTO spl_records (
           approval_token, site, driver_id, nik, driver_name, department,
-          spl_date, start_time, end_time, total_hours, description,
+          spl_date, is_holiday, start_time, end_time, total_hours, description,
           requester_name, status, current_stage
-        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'open','user')
+        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,'open','user')
         RETURNING *;`,
         [
           token, site, driverId || null, nik, driverName, department,
-          splDate, startTime, endTime, totalHours, description, requesterName
+          splDate, isHoliday, startTime, endTime, totalHours, description, requesterName
         ]
       );
 
@@ -374,7 +421,11 @@ export function registerSplRoutes(app, { query, publicRateLimit }) {
       const result = await query(
         `SELECT role_key, signer_name, signature_data, updated_by, updated_at
          FROM spl_signer_profiles
-         ORDER BY CASE WHEN role_key = 'supervisor' THEN 1 ELSE 2 END;`
+         ORDER BY CASE role_key
+           WHEN 'supervisor' THEN 1
+           WHEN 'superintendent' THEN 2
+           ELSE 3
+         END;`
       );
       return res.json({ ok: true, data: result.rows });
     } catch {
@@ -386,7 +437,7 @@ export function registerSplRoutes(app, { query, publicRateLimit }) {
     try {
       await ensureSchema();
       const roleKey = String(req.params.roleKey || '').toLowerCase().trim();
-      if (!['supervisor', 'superintendent'].includes(roleKey)) {
+      if (!['supervisor', 'superintendent', 'site_manager'].includes(roleKey)) {
         return res.status(400).json({ ok: false, error: 'Role pejabat tidak valid.' });
       }
       const actorName = String(req.user?.nama || req.user?.name || '').trim();
@@ -394,6 +445,7 @@ export function registerSplRoutes(app, { query, publicRateLimit }) {
       const isAhmadTajali = actorNik === '0262210037' || /ahmad\s+tajali/i.test(actorName);
       const isKamila = actorNik === '0262210036' || /kamila\s+adhiba/i.test(actorName);
       const isAri = actorNik === '0242310006' || /ari\s+susanto/i.test(actorName);
+      const isAbdulRohman = /abdul\s+rohman/i.test(actorName);
 
       if (roleKey === 'supervisor' && !isKamila && !isAhmadTajali) {
         return res.status(403).json({ ok: false, error: 'Anda tidak memiliki akses mengubah TTD Supervisor.' });
@@ -401,9 +453,18 @@ export function registerSplRoutes(app, { query, publicRateLimit }) {
       if (roleKey === 'superintendent' && !isAri && !isAhmadTajali) {
         return res.status(403).json({ ok: false, error: 'Anda tidak memiliki akses mengubah TTD Superintendent.' });
       }
+      if (roleKey === 'site_manager' && !isAbdulRohman && !isAhmadTajali) {
+        return res.status(403).json({ ok: false, error: 'Anda tidak memiliki akses mengubah TTD Site Manager.' });
+      }
 
       const { signer_name, signature_data } = req.body || {};
-      const cleanName = String(signer_name || '').trim() || (roleKey === 'supervisor' ? 'Kamila Adhiba' : 'Ari Susanto');
+      const defaultName =
+        roleKey === 'supervisor'
+          ? 'Kamila Adhiba'
+          : roleKey === 'superintendent'
+            ? 'Ari Susanto'
+            : 'Abdul Rohman';
+      const cleanName = String(signer_name || '').trim() || defaultName;
       const cleanSig = String(signature_data || '').trim();
       if (!cleanSig.startsWith('data:image/')) {
         return res.status(400).json({ ok: false, error: 'Gambar tanda tangan wajib diisi.' });
@@ -437,8 +498,8 @@ export function registerSplRoutes(app, { query, publicRateLimit }) {
       }
       const rec = existingRes.rows[0];
 
-      if (rec.status !== 'open' || !['supervisor', 'superintendent'].includes(rec.current_stage)) {
-        return res.status(400).json({ ok: false, error: 'SPL ini tidak berada pada tahap persetujuan Supervisor atau Superintendent.' });
+      if (rec.status !== 'open' || !['supervisor', 'superintendent', 'site_manager'].includes(rec.current_stage)) {
+        return res.status(400).json({ ok: false, error: 'SPL ini tidak berada pada tahap persetujuan Supervisor, Superintendent, atau Site Manager.' });
       }
 
       const actorName = String(req.user?.nama || req.user?.name || '').trim();
@@ -446,18 +507,23 @@ export function registerSplRoutes(app, { query, publicRateLimit }) {
       const isAhmadTajali = actorNik === '0262210037' || /ahmad\s+tajali/i.test(actorName);
       const isKamila = actorNik === '0262210036' || /kamila\s+adhiba/i.test(actorName);
       const isAri = actorNik === '0242310006' || /ari\s+susanto/i.test(actorName);
+      const isAbdulRohman = /abdul\s+rohman/i.test(actorName);
 
       if (rec.current_stage === 'supervisor') {
-        const isAllowed = isKamila || isAhmadTajali;
-        if (!isAllowed) {
+        if (!isKamila && !isAhmadTajali) {
           return res.status(403).json({ ok: false, error: 'Hanya Kamila Adhiba atau Ahmad Tajali yang dapat menyetujui tahap Supervisor.' });
         }
       } else if (rec.current_stage === 'superintendent') {
-        const isAllowed = isAri || isAhmadTajali;
-        if (!isAllowed) {
+        if (!isAri && !isAhmadTajali) {
           return res.status(403).json({ ok: false, error: 'Hanya Ari Susanto atau Ahmad Tajali yang dapat menyetujui tahap Superintendent.' });
         }
+      } else if (rec.current_stage === 'site_manager') {
+        if (!isAbdulRohman && !isAhmadTajali) {
+          return res.status(403).json({ ok: false, error: 'Hanya Abdul Rohman atau Ahmad Tajali yang dapat menyetujui tahap Site Manager.' });
+        }
       }
+
+      const isSundayRec = Boolean(rec.is_holiday) || isSundayYmd(formatDateYmd(rec.spl_date));
 
       if (action === 'approve') {
         const profileRes = await query(
@@ -466,10 +532,15 @@ export function registerSplRoutes(app, { query, publicRateLimit }) {
         );
         const profile = profileRes.rows[0];
         if (!profile || !String(profile.signature_data || '').startsWith('data:image/')) {
-          const defaultLabel = rec.current_stage === 'supervisor' ? 'Supervisor (Kamila Adhiba)' : 'Superintendent (Ari Susanto)';
+          const defaultLabel =
+            rec.current_stage === 'supervisor'
+              ? 'Supervisor (Kamila Adhiba)'
+              : rec.current_stage === 'superintendent'
+                ? 'Superintendent (Ari Susanto)'
+                : 'Site Manager (Abdul Rohman)';
           return res.status(400).json({
             ok: false,
-            error: `TTD default ${defaultLabel} belum diinput di menu Pengaturan TTD Pejabat.`
+            error: `TTD default ${defaultLabel} belum diinput di Pengaturan TTD.`
           });
         }
 
@@ -484,9 +555,22 @@ export function registerSplRoutes(app, { query, publicRateLimit }) {
           return res.json({ ok: true, data: sanitizePublicSplRecord(updated.rows[0]) });
         }
 
+        if (rec.current_stage === 'superintendent') {
+          const nextStage = isSundayRec ? 'site_manager' : 'completed';
+          const nextStatus = isSundayRec ? 'open' : 'approved';
+          const updated = await query(
+            `UPDATE spl_records
+             SET superintendent_signer_name = $1, superintendent_signature_data = $2, superintendent_signed_at = NOW(),
+                 current_stage = $3, status = $4, updated_at = NOW()
+             WHERE id = $5 RETURNING *;`,
+            [profile.signer_name, profile.signature_data, nextStage, nextStatus, rec.id]
+          );
+          return res.json({ ok: true, data: sanitizePublicSplRecord(updated.rows[0]) });
+        }
+
         const updated = await query(
           `UPDATE spl_records
-           SET superintendent_signer_name = $1, superintendent_signature_data = $2, superintendent_signed_at = NOW(),
+           SET site_manager_signer_name = $1, site_manager_signature_data = $2, site_manager_signed_at = NOW(),
                current_stage = 'completed', status = 'approved', updated_at = NOW()
            WHERE id = $3 RETURNING *;`,
           [profile.signer_name, profile.signature_data, rec.id]
@@ -503,7 +587,13 @@ export function registerSplRoutes(app, { query, publicRateLimit }) {
           });
         }
         const newStatus = action === 'revise' ? 'revision' : 'rejected';
-        const reviewerName = actorName || (rec.current_stage === 'supervisor' ? 'Kamila Adhiba' : 'Ari Susanto');
+        const fallbackReviewer =
+          rec.current_stage === 'supervisor'
+            ? 'Kamila Adhiba'
+            : rec.current_stage === 'superintendent'
+              ? 'Ari Susanto'
+              : 'Abdul Rohman';
+        const reviewerName = actorName || fallbackReviewer;
         const updated = await query(
           `UPDATE spl_records
            SET status = $1, current_stage = $1, rejection_reason = $2,
@@ -647,18 +737,19 @@ export function registerSplRoutes(app, { query, publicRateLimit }) {
       }
 
       const sigCols = includeSignatures
-        ? ', user_signature_data, supervisor_signature_data, superintendent_signature_data'
+        ? ', user_signature_data, supervisor_signature_data, superintendent_signature_data, site_manager_signature_data'
         : '';
 
       const where = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : '';
       const result = await query(
         `SELECT id, approval_token, site, driver_id, nik, driver_name, department,
                 TO_CHAR(spl_date, 'YYYY-MM-DD') AS spl_date,
-                start_time, end_time, total_hours, description, requester_name,
+                is_holiday, start_time, end_time, total_hours, description, requester_name,
                 status, current_stage,
                 user_signer_name, user_signed_at,
                 supervisor_signer_name, supervisor_signed_at,
                 superintendent_signer_name, superintendent_signed_at,
+                site_manager_signer_name, site_manager_signed_at,
                 rejection_reason, rejected_by_stage, rejected_by_name,
                 created_at, updated_at${sigCols}
          FROM spl_records

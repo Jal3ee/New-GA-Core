@@ -37,7 +37,7 @@ function getAuthHeaders() {
 function formatStatusBadge(row) {
   if (row.status === 'approved' || row.current_stage === 'completed') {
     return {
-      label: 'Selesai (3/3 TTD)',
+      label: row.is_holiday ? 'Selesai (4/4 TTD)' : 'Selesai (3/3 TTD)',
       cls: 'bg-emerald-500/10 text-emerald-700 border-emerald-500/20',
       icon: CheckCircle2
     };
@@ -58,10 +58,12 @@ function formatStatusBadge(row) {
       icon: AlertTriangle
     };
   }
+  const totalSteps = row.is_holiday ? 4 : 3;
   const stageMap = {
-    user: 'Open • TTD User (1/3)',
-    supervisor: 'Open • Approval Supervisor (2/3)',
-    superintendent: 'Open • Approval Superintendent (3/3)'
+    user: `Open • TTD User (1/${totalSteps})`,
+    supervisor: `Open • Approval Supervisor (2/${totalSteps})`,
+    superintendent: `Open • Approval Superintendent (3/${totalSteps})`,
+    site_manager: `Open • Approval Site Manager (4/${totalSteps})`
   };
   return {
     label: stageMap[row.current_stage] || 'Open',
@@ -131,15 +133,18 @@ export default function SplRekapPage() {
   const isAhmadTajali = actorNik === '0262210037' || /ahmad\s+tajali/i.test(actorName);
   const isKamila = actorNik === '0262210036' || /kamila\s+adhiba/i.test(actorName);
   const isAri = actorNik === '0242310006' || /ari\s+susanto/i.test(actorName);
+  const isAbdulRohman = /abdul\s+rohman/i.test(actorName);
   const canApproveSupervisor = isKamila || isAhmadTajali;
   const canApproveSuperintendent = isAri || isAhmadTajali;
-  const canManageSigners = isKamila || isAri || isAhmadTajali;
+  const canApproveSiteManager = isAbdulRohman || isAhmadTajali;
+  const canManageSigners = isKamila || isAri || isAbdulRohman || isAhmadTajali;
   const allowedSignerRoles = useMemo(() => {
-    if (isAhmadTajali) return ['supervisor', 'superintendent'];
+    if (isAhmadTajali) return ['supervisor', 'superintendent', 'site_manager'];
     if (isKamila) return ['supervisor'];
     if (isAri) return ['superintendent'];
+    if (isAbdulRohman) return ['site_manager'];
     return [];
-  }, [isAhmadTajali, isKamila, isAri]);
+  }, [isAhmadTajali, isKamila, isAri, isAbdulRohman]);
 
   const loadRecords = useCallback(async () => {
     setLoading(true);
@@ -297,7 +302,9 @@ export default function SplRekapPage() {
       toast.success(
         row.current_stage === 'supervisor'
           ? 'Disetujui Supervisor & TTD Kamila Adhiba ditempel otomatis'
-          : 'Disetujui Superintendent & TTD Ari Susanto ditempel otomatis'
+          : row.current_stage === 'superintendent'
+            ? 'Disetujui Superintendent & TTD Ari Susanto ditempel otomatis'
+            : 'Disetujui Site Manager & TTD Abdul Rohman ditempel otomatis'
       );
       loadRecords();
     } catch (err) {
@@ -406,7 +413,13 @@ export default function SplRekapPage() {
   const selectSignerRole = (roleKey) => {
     setActiveSignerRole(roleKey);
     const found = signers.find((s) => s.role_key === roleKey);
-    setSignerNameInput(found?.signer_name || (roleKey === 'supervisor' ? 'Kamila Adhiba' : 'Ari Susanto'));
+    const defaultName =
+      roleKey === 'supervisor'
+        ? 'Kamila Adhiba'
+        : roleKey === 'superintendent'
+          ? 'Ari Susanto'
+          : 'Abdul Rohman';
+    setSignerNameInput(found?.signer_name || defaultName);
     setSignerUploadedSig('');
     setSignerHasDrawn(false);
     if (canvasRef.current) {
@@ -773,7 +786,11 @@ export default function SplRekapPage() {
                   const StatusIcon = st.icon;
                   const isSupStage = row.status === 'open' && row.current_stage === 'supervisor';
                   const isSuptStage = row.status === 'open' && row.current_stage === 'superintendent';
-                  const canAct = (isSupStage && canApproveSupervisor) || (isSuptStage && canApproveSuperintendent);
+                  const isSmStage = row.status === 'open' && row.current_stage === 'site_manager';
+                  const canAct =
+                    (isSupStage && canApproveSupervisor) ||
+                    (isSuptStage && canApproveSuperintendent) ||
+                    (isSmStage && canApproveSiteManager);
 
                   return (
                     <tr key={row.id} className="hover:bg-[var(--muted)]/20 transition-colors">
@@ -837,7 +854,13 @@ export default function SplRekapPage() {
                                 type="button"
                                 disabled={reviewingId === row.id}
                                 onClick={() => handleApproveWeb(row)}
-                                title={isSupStage ? 'Approve Supervisor (Kamila Adhiba)' : 'Approve Superintendent (Ari Susanto)'}
+                                title={
+                                  isSupStage
+                                    ? 'Approve Supervisor (Kamila Adhiba)'
+                                    : isSuptStage
+                                      ? 'Approve Superintendent (Ari Susanto)'
+                                      : 'Approve Site Manager (Abdul Rohman)'
+                                }
                                 className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-semibold hover:bg-emerald-700 disabled:opacity-50 cursor-pointer"
                               >
                                 <Check className="w-3 h-3" />
@@ -1037,7 +1060,7 @@ export default function SplRekapPage() {
             </div>
             <form onSubmit={handleSaveSignerProfile} className="p-5 overflow-y-auto space-y-4">
               {allowedSignerRoles.length > 1 ? (
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   <button
                     type="button"
                     onClick={() => selectSignerRole('supervisor')}
@@ -1047,7 +1070,7 @@ export default function SplRekapPage() {
                         : 'bg-[var(--background)] border-[var(--border)]'
                     }`}
                   >
-                    Supervisor (Kamila Adhiba)
+                    Supervisor (Kamila)
                   </button>
                   <button
                     type="button"
@@ -1058,12 +1081,27 @@ export default function SplRekapPage() {
                         : 'bg-[var(--background)] border-[var(--border)]'
                     }`}
                   >
-                    Superintendent (Ari Susanto)
+                    Superintendent (Ari)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => selectSignerRole('site_manager')}
+                    className={`py-2.5 px-3 rounded-xl border text-xs font-bold cursor-pointer ${
+                      activeSignerRole === 'site_manager'
+                        ? 'bg-[var(--primary)] text-white border-[var(--primary)]'
+                        : 'bg-[var(--background)] border-[var(--border)]'
+                    }`}
+                  >
+                    Site Manager (Abdul)
                   </button>
                 </div>
               ) : (
                 <div className="px-3 py-2 rounded-xl bg-[var(--muted)]/40 border border-[var(--border)] text-xs font-bold text-[var(--foreground)]">
-                  {activeSignerRole === 'supervisor' ? 'Supervisor (Kamila Adhiba)' : 'Superintendent (Ari Susanto)'}
+                  {activeSignerRole === 'supervisor'
+                    ? 'Supervisor (Kamila Adhiba)'
+                    : activeSignerRole === 'superintendent'
+                      ? 'Superintendent (Ari Susanto)'
+                      : 'Site Manager (Abdul Rohman)'}
                 </div>
               )}
 

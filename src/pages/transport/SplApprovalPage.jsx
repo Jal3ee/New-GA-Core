@@ -283,14 +283,19 @@ export default function SplApprovalPage() {
           <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--muted-foreground)] mb-3">
             Alur Tanda Tangan
           </p>
-          <div className="grid grid-cols-3 gap-2">
-            {STAGES.map((st, idx) => {
+          <div className={`grid ${record.is_holiday ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'} gap-2`}>
+            {[
+              ...STAGES,
+              ...(record.is_holiday ? [{ key: 'site_manager', label: 'Site Manager' }] : [])
+            ].map((st, idx) => {
               const signedName =
                 st.key === 'user'
                   ? record.user_signer_name
                   : st.key === 'supervisor'
                     ? record.supervisor_signer_name
-                    : record.superintendent_signer_name;
+                    : st.key === 'superintendent'
+                      ? record.superintendent_signer_name
+                      : record.site_manager_signer_name;
               const isDone = Boolean(signedName);
               const isCurrent = record.status === 'open' && record.current_stage === st.key;
               return (
@@ -315,11 +320,15 @@ export default function SplApprovalPage() {
             })}
           </div>
 
-          {record.status === 'open' && (record.current_stage === 'supervisor' || record.current_stage === 'superintendent') && (
+          {record.status === 'open' && ['supervisor', 'superintendent', 'site_manager'].includes(record.current_stage) && (
             <div className="mt-3 pt-3 border-t border-[var(--border)] text-xs text-[var(--muted-foreground)]">
               Tanda tangan User telah tercatat. Tahap persetujuan{' '}
               <strong className="text-[var(--foreground)]">
-                {record.current_stage === 'supervisor' ? 'Supervisor (Kamila Adhiba)' : 'Superintendent (Ari Susanto)'}
+                {record.current_stage === 'supervisor'
+                  ? 'Supervisor (Kamila Adhiba)'
+                  : record.current_stage === 'superintendent'
+                    ? 'Superintendent (Ari Susanto)'
+                    : 'Site Manager (Abdul Rohman)'}
               </strong>{' '}
               diproses langsung melalui sistem web GA Core.
             </div>

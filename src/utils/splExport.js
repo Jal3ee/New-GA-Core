@@ -31,12 +31,15 @@ function formatIndonesianDayDate(isoDate) {
 }
 
 function formatStatusLabel(row) {
-  if (row.status === 'approved' || row.current_stage === 'completed') return 'Selesai (3/3 TTD)';
+  if (row.status === 'approved' || row.current_stage === 'completed') {
+    return row.is_holiday ? 'Selesai (4/4 TTD)' : 'Selesai (3/3 TTD)';
+  }
   if (row.status === 'rejected') return `Ditolak (${row.rejected_by_stage || '-'})`;
   if (row.status === 'revision') return `Revisi (${row.rejected_by_stage || '-'})`;
   if (row.current_stage === 'user') return 'Open - Menunggu TTD User';
-  if (row.current_stage === 'supervisor') return 'Open - Menunggu Supervisor';
-  if (row.current_stage === 'superintendent') return 'Open - Menunggu Superintendent';
+  if (row.current_stage === 'supervisor') return 'Open - Approval Supervisor';
+  if (row.current_stage === 'superintendent') return 'Open - Approval Superintendent';
+  if (row.current_stage === 'site_manager') return 'Open - Approval Site Manager';
   return 'Open';
 }
 
@@ -51,6 +54,10 @@ function formatApprovalChainSummary(r) {
   const u = r.user_signer_name ? `User: ${r.user_signer_name}` : 'User: -';
   const s = r.supervisor_signer_name ? `Sup: ${r.supervisor_signer_name}` : 'Sup: -';
   const st = r.superintendent_signer_name ? `Supt: ${r.superintendent_signer_name}` : 'Supt: -';
+  if (r.is_holiday) {
+    const sm = r.site_manager_signer_name ? `SM: ${r.site_manager_signer_name}` : 'SM: -';
+    return `${u} | ${s} | ${st} | ${sm}`;
+  }
   return `${u} | ${s} | ${st}`;
 }
 
@@ -421,15 +428,20 @@ export function exportSplDailyFormReport({
     .map((dateKey, pageIdx) => {
       const dayRecords = groupedByDate.get(dateKey) || [];
       const first = dayRecords[0] || {};
+      const dtParts = String(dateKey || '').split('-').map(Number);
+      const isSunday =
+        dayRecords.some((r) => Boolean(r.is_holiday)) ||
+        (dtParts.length === 3 && new Date(dtParts[0], dtParts[1] - 1, dtParts[2]).getDay() === 0);
+
       const departments = Array.from(new Set(dayRecords.map((r) => r.department || 'HCGA'))).join(', ');
       const descriptions = Array.from(
         new Set(dayRecords.map((r) => String(r.description || '').trim()).filter(Boolean))
       ).join('; ') || '-';
 
-      // Pick representative signers for the day's form
       const userSignedRec = dayRecords.find((r) => r.user_signature_data) || first;
       const supSignedRec = dayRecords.find((r) => r.supervisor_signature_data) || first;
       const suptSignedRec = dayRecords.find((r) => r.superintendent_signature_data) || first;
+      const smSignedRec = dayRecords.find((r) => r.site_manager_signature_data) || first;
 
       const userSigImg = userSignedRec.user_signature_data
         ? `<img src="${userSignedRec.user_signature_data}" class="sig-img" alt="TTD User" />`
@@ -439,6 +451,9 @@ export function exportSplDailyFormReport({
         : '<div class="sig-empty"></div>';
       const suptSigImg = suptSignedRec.superintendent_signature_data
         ? `<img src="${suptSignedRec.superintendent_signature_data}" class="sig-img" alt="TTD Superintendent" />`
+        : '<div class="sig-empty"></div>';
+      const smSigImg = smSignedRec.site_manager_signature_data
+        ? `<img src="${smSignedRec.site_manager_signature_data}" class="sig-img" alt="TTD Site Manager" />`
         : '<div class="sig-empty"></div>';
 
       const rowsHtml = dayRecords
@@ -458,7 +473,7 @@ export function exportSplDailyFormReport({
         )
         .join('');
 
-      const emptyRowsCount = Math.max(0, 4 - dayRecords.length);
+      const emptyRowsCount = Math.max(0, 3 - dayRecords.length);
       const fillerHtml = Array.from({ length: emptyRowsCount })
         .map(
           () => `
@@ -469,44 +484,57 @@ export function exportSplDailyFormReport({
         .join('');
 
       const pageBreakClass = pageIdx < dateKeys.length - 1 ? 'page-break' : '';
+      const headerClass = isSunday ? 'title-cell title-red' : 'title-cell title-blue';
+      const formSubtitle = isSunday
+        ? 'SURAT PERINTAH LEMBUR HARI LIBUR'
+        : 'SURAT PERINTAH LEMBUR HARI KERJA';
+      const sigTableClass = isSunday ? 'sig-table sig-5' : 'sig-table sig-4';
+
+      const siteManagerHeader = isSunday ? '<th>Disetujui Oleh</th>' : '';
+      const siteManagerCell = isSunday
+        ? `<td>
+              <div class="sig-box">${smSigImg}</div>
+              <div class="sig-name">${escapeHtml(smSignedRec.site_manager_signer_name || 'Abdul Rohman')}</div>
+              <div class="sig-role">Site Manager</div>
+            </td>`
+        : '';
 
       return `
       <div class="spl-page ${pageBreakClass}">
         <table class="doc-header">
           <tr>
-            <td class="logo-cell" rowspan="2">
+            <td class="logo-cell" rowspan="3">
               <img src="${LOGO_AGM_BASE64}" class="company-logo" alt="PT Antang Gunung Meratus" />
             </td>
-            <td class="title-cell" colspan="2">
+            <td class="${headerClass}" colspan="2">
               <div class="title-main">FORMULIR</div>
-              <div class="title-sub">SURAT PERINTAH LEMBUR HARI KERJA</div>
+              <div class="title-sub">${formSubtitle}</div>
             </td>
           </tr>
           <tr>
-            <td class="meta-cell">
-              <div><strong>No. Dokumen</strong> : FRM/HR/X-2023/010</div>
-              <div><strong>Tanggal Terbit</strong> : 23 Oktober 2023</div>
-            </td>
-            <td class="meta-cell">
-              <div><strong>Revisi</strong> : 0</div>
-              <div><strong>Level</strong> : 04</div>
-            </td>
+            <td class="meta-cell"><strong>No. Dokumen &nbsp;: FRM/HR/X-2023/010</strong></td>
+            <td class="meta-cell"><strong>Revisi &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: 0</strong></td>
+          </tr>
+          <tr>
+            <td class="meta-cell"><strong>Tanggal Terbit : 23 Oktober 2023</strong></td>
+            <td class="meta-cell"><strong>Level &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: 04</strong></td>
           </tr>
         </table>
 
         <table class="info-table">
           <tr>
             <td class="info-label">Tanggal SPL</td>
-            <td class="info-val">: ${escapeHtml(formatShortDate(dateKey))} (Site ${escapeHtml(site)})</td>
+            <td class="info-val">: ${escapeHtml(formatShortDate(dateKey))}</td>
           </tr>
           <tr>
             <td class="info-label">Departemen</td>
-            <td class="info-val">: ${escapeHtml(departments)}</td>
+            <td class="info-val">: <strong>${escapeHtml(departments)}</strong></td>
           </tr>
           <tr>
             <td class="info-label">Hari dan Tanggal Lembur</td>
             <td class="info-val">: ${escapeHtml(formatIndonesianDayDate(dateKey))}</td>
           </tr>
+          <tr><td colspan="2" style="height:6px;"></td></tr>
           <tr>
             <td class="info-label">Uraian Tugas Lembur</td>
             <td class="info-val">: ${escapeHtml(descriptions)}</td>
@@ -518,18 +546,18 @@ export function exportSplDailyFormReport({
         <table class="worker-table">
           <thead>
             <tr>
-              <th rowspan="2" style="width:32px;">No</th>
-              <th rowspan="2" style="width:90px;">NIK</th>
+              <th rowspan="2" style="width:28px;">No</th>
+              <th rowspan="2" style="width:86px;">NIK</th>
               <th rowspan="2">Nama Pekerja</th>
-              <th rowspan="2" style="width:70px;">Jabatan</th>
+              <th rowspan="2" style="width:72px;">Jabatan</th>
               <th colspan="3">Jam Lembur</th>
-              <th rowspan="2" style="width:65px;">Paraf Pekerja</th>
-              <th rowspan="2" style="width:82px;">No Pengajuan</th>
+              <th rowspan="2" style="width:62px;">Paraf Pekerja</th>
+              <th rowspan="2" style="width:78px;">No Pengajuan</th>
             </tr>
             <tr>
-              <th style="width:65px;">Jam Mulai</th>
-              <th style="width:65px;">Jam Berakhir</th>
-              <th style="width:55px;">Total Jam</th>
+              <th style="width:58px;">Jam Mulai</th>
+              <th style="width:64px;">Jam Berakhir</th>
+              <th style="width:52px;">Total Jam</th>
             </tr>
           </thead>
           <tbody>
@@ -538,12 +566,13 @@ export function exportSplDailyFormReport({
           </tbody>
         </table>
 
-        <table class="sig-table">
+        <table class="${sigTableClass}">
           <tr>
             <th>Diketahui Oleh</th>
             <th>Diketahui Oleh</th>
             <th>Disetujui Oleh</th>
             <th>Diketahui Oleh</th>
+            ${siteManagerHeader}
           </tr>
           <tr>
             <td>
@@ -566,6 +595,7 @@ export function exportSplDailyFormReport({
               <div class="sig-name">${escapeHtml(hcSectHeadName || 'Andi Chaerul Akbar')}</div>
               <div class="sig-role">HC Sect. Head</div>
             </td>
+            ${siteManagerCell}
           </tr>
         </table>
       </div>`;
@@ -578,35 +608,41 @@ export function exportSplDailyFormReport({
   <meta charset="UTF-8" />
   <title>Form Report SPL Harian ${escapeHtml(site)} (${escapeHtml(startDate)} s/d ${escapeHtml(endDate)})</title>
   <style>
-    @page { size: A4 portrait; margin: 14mm; }
-    * { box-sizing: border-box; }
-    body { font-family: Arial, Helvetica, sans-serif; color: #111827; margin: 0; padding: 0; font-size: 11px; }
+    @page { size: A4 portrait; margin: 12mm; }
+    * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    body { font-family: Arial, Helvetica, sans-serif; color: #000000; margin: 0; padding: 0; font-size: 11px; }
     .spl-page { width: 100%; }
     .page-break { page-break-after: always; }
     table { width: 100%; border-collapse: collapse; }
-    .doc-header td { border: 1px solid #111827; padding: 6px 8px; }
-    .logo-cell { width: 28%; text-align: center; vertical-align: middle; }
-    .company-logo { max-width: 150px; max-height: 58px; object-fit: contain; }
-    .title-cell { background: #56b4e9; text-align: center; color: #0f172a; padding: 10px 8px; }
-    .title-main { font-size: 13px; font-weight: 700; letter-spacing: 0.4px; }
-    .title-sub { font-size: 13px; font-weight: 700; margin-top: 2px; }
-    .meta-cell { font-size: 10px; line-height: 1.5; width: 36%; }
-    .info-table { margin-top: 12px; }
-    .info-table td { padding: 3px 4px; font-size: 11px; vertical-align: top; }
-    .info-label { width: 165px; font-weight: 600; }
-    .intro-line { margin-top: 10px; margin-bottom: 6px; font-size: 11px; }
-    .worker-table th, .worker-table td { border: 1px solid #111827; padding: 5px 6px; font-size: 10.5px; }
-    .worker-table th { background: #f8fafc; font-weight: 700; text-align: center; }
+    .doc-header td { border: 1px solid #000000; padding: 5px 8px; }
+    .logo-cell { width: 36%; text-align: center; vertical-align: middle; background: #ffffff; }
+    .company-logo { max-width: 165px; max-height: 68px; object-fit: contain; }
+    .title-cell { text-align: center; padding: 12px 8px; }
+    .title-blue { background: #00B0F0 !important; color: #000000 !important; }
+    .title-red { background: #FF0000 !important; color: #FFFFFF !important; }
+    .title-main { font-size: 13px; font-weight: 700; letter-spacing: 0.3px; }
+    .title-sub { font-size: 13px; font-weight: 700; margin-top: 6px; }
+    .meta-cell { font-size: 10px; line-height: 1.35; width: 32%; }
+    .info-table { margin-top: 12px; width: 85%; margin-left: 8%; }
+    .info-table td { padding: 2px 4px; font-size: 11px; vertical-align: top; }
+    .info-label { width: 165px; }
+    .intro-line { margin-top: 4px; margin-bottom: 4px; margin-left: 8%; font-size: 11px; }
+    .worker-table th, .worker-table td { border: 1px solid #000000; padding: 4px 6px; font-size: 10.5px; }
+    .worker-table th { background: #ffffff; font-weight: 700; text-align: center; }
     .center { text-align: center; }
     .mono { font-family: 'Courier New', monospace; }
-    .sig-table { margin-top: 14px; width: 88%; }
-    .sig-table th, .sig-table td { border: 1px solid #111827; width: 25%; text-align: center; padding: 5px; }
-    .sig-table th { font-size: 10.5px; font-weight: 700; background: #f8fafc; }
-    .sig-box { height: 64px; display: flex; align-items: center; justify-content: center; }
-    .sig-img { max-height: 58px; max-width: 115px; object-fit: contain; }
-    .sig-empty { height: 58px; }
-    .sig-name { font-size: 10.5px; font-weight: 600; border-bottom: 1px dotted #475569; padding-bottom: 2px; margin: 2px 6px 3px; }
-    .sig-role { font-size: 10px; font-weight: 700; }
+    .sig-table { margin-top: 0; }
+    .sig-4 { width: 72%; }
+    .sig-5 { width: 88%; }
+    .sig-table th, .sig-table td { border: 1px solid #000000; border-top: none; text-align: center; padding: 4px 5px; }
+    .sig-4 th, .sig-4 td { width: 25%; }
+    .sig-5 th, .sig-5 td { width: 20%; }
+    .sig-table th { font-size: 10.5px; font-weight: 400; background: #ffffff; }
+    .sig-box { height: 58px; display: flex; align-items: center; justify-content: center; }
+    .sig-img { max-height: 54px; max-width: 110px; object-fit: contain; }
+    .sig-empty { height: 54px; }
+    .sig-name { font-size: 10px; font-weight: 600; border-bottom: 1px dotted #000000; padding-bottom: 2px; margin: 2px 6px 2px; }
+    .sig-role { font-size: 10.5px; font-weight: 400; }
   </style>
 </head>
 <body>
