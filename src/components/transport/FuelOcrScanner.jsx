@@ -2,8 +2,8 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { toast } from 'sonner';
 import { createWorker, PSM } from 'tesseract.js';
 import {
-  Camera, ScanLine, RotateCcw, CheckCircle2, AlertTriangle,
-  Send, Loader2, Maximize2
+  Camera, Upload, ScanLine, RotateCcw, CheckCircle2, AlertTriangle,
+  Send, Loader2, Maximize2, X
 } from 'lucide-react';
 import { detectReceiptCornersFromCanvas, warpPerspectiveReceipt } from '../../utils/perspectiveWarp';
 import { parseMaintankFuelReceipt } from '../../utils/fuelReceiptOcrParser';
@@ -51,9 +51,14 @@ export default function FuelOcrScanner({ onSubmitRecord, defaultDriverName = '',
     hull_no: defaultHullNo
   });
   const [submitting, setSubmitting] = useState(false);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [cameraStarting, setCameraStarting] = useState(false);
 
   const editorCanvasRef = useRef(null);
   const activeCornerIdxRef = useRef(-1);
+  const cameraInputRef = useRef(null);
+  const videoRef = useRef(null);
+  const streamRef = useRef(null);
 
   const drawWarpEditor = useCallback(() => {
     const view = editorCanvasRef.current;
@@ -121,6 +126,74 @@ export default function FuelOcrScanner({ onSubmitRecord, defaultDriverName = '',
     }
   }, [step, drawWarpEditor]);
 
+  const stopCameraStream = useCallback(() => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+    }
+    setCameraOpen(false);
+    setCameraStarting(false);
+  }, []);
+
+  useEffect(() => () => stopCameraStream(), [stopCameraStream]);
+
+  useEffect(() => {
+    if (cameraOpen && videoRef.current && streamRef.current) {
+      videoRef.current.srcObject = streamRef.current;
+      videoRef.current.play().catch(() => {});
+    }
+  }, [cameraOpen]);
+
+  const loadSourceToWarp = useCallback((source, srcWidth, srcHeight) => {
+    const maxDim = 1500;
+    const scale = Math.min(1, maxDim / Math.max(srcWidth || 1, srcHeight || 1));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(srcWidth * scale));
+    c.height = Math.max(1, Math.round(srcHeight * scale));
+    c.getContext('2d').drawImage(source, 0, 0, c.width, c.height);
+
+    const detected = detectReceiptCornersFromCanvas(c);
+    setSourceCanvas(c);
+    setCorners(detected);
+    setStep('warp');
+  }, []);
+
+  const handleOpenDirectCamera = async () => {
+    const isMobile = typeof window !== 'undefined' && (
+      window.matchMedia?.('(pointer: coarse)')?.matches ||
+      /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '')
+    );
+
+    if (isMobile || !navigator.mediaDevices?.getUserMedia) {
+      cameraInputRef.current?.click();
+      return;
+    }
+
+    setCameraStarting(true);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+        audio: false
+      });
+      streamRef.current = stream;
+      setCameraOpen(true);
+    } catch {
+      cameraInputRef.current?.click();
+    } finally {
+      setCameraStarting(false);
+    }
+  };
+
+  const handleCaptureFromVideo = () => {
+    const video = videoRef.current;
+    if (!video || !video.videoWidth || !video.videoHeight) {
+      toast.error('Kamera belum siap, tunggu sebentar.');
+      return;
+    }
+    loadSourceToWarp(video, video.videoWidth, video.videoHeight);
+    stopCameraStream();
+  };
+
   const handleFilePick = (e) => {
     const file = e.target.files?.[0];
     e.target.value = '';
@@ -134,17 +207,7 @@ export default function FuelOcrScanner({ onSubmitRecord, defaultDriverName = '',
     reader.onload = () => {
       const img = new Image();
       img.onload = () => {
-        const maxDim = 1500;
-        const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
-        const c = document.createElement('canvas');
-        c.width = Math.max(1, Math.round(img.width * scale));
-        c.height = Math.max(1, Math.round(img.height * scale));
-        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-
-        const detected = detectReceiptCornersFromCanvas(c);
-        setSourceCanvas(c);
-        setCorners(detected);
-        setStep('warp');
+        loadSourceToWarp(img, img.width, img.height);
       };
       img.src = reader.result;
     };
@@ -332,6 +395,54 @@ export default function FuelOcrScanner({ onSubmitRecord, defaultDriverName = '',
   }
 
   if (step === 'upload') {
+    if (cameraOpen) {
+      return (
+        <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-sm font-bold font-display">Kamera Langsung</h2>
+              <p className="text-[11px] text-[var(--muted-foreground)]">
+                Posisikan nota fuel dengan jelas di dalam bingkai lalu tekan Ambil Foto.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={stopCameraStream}
+              className="p-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--muted)] cursor-pointer"
+              title="Tutup Kamera"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          <div className="relative rounded-xl overflow-hidden border border-[var(--border)] bg-black">
+            <video
+              ref={videoRef}
+              autoPlay
+              playsInline
+              muted
+              className="w-full max-h-[60vh] object-contain"
+            />
+          </div>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={stopCameraStream}
+              className="px-4 py-3 rounded-xl border border-[var(--border)] text-xs font-semibold cursor-pointer"
+            >
+              Batal
+            </button>
+            <button
+              type="button"
+              onClick={handleCaptureFromVideo}
+              className="flex-1 py-3 px-4 rounded-xl bg-[var(--primary)] text-white text-sm font-bold flex items-center justify-center gap-2 cursor-pointer hover:opacity-90"
+            >
+              <Camera className="w-4 h-4" /> Ambil Foto
+            </button>
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-6 text-center space-y-4">
         <div className="w-14 h-14 mx-auto rounded-2xl bg-[var(--primary)]/10 text-[var(--primary)] flex items-center justify-center">
@@ -340,14 +451,36 @@ export default function FuelOcrScanner({ onSubmitRecord, defaultDriverName = '',
         <div>
           <h2 className="text-base font-bold font-display">Scan OCR Nota Fuel</h2>
           <p className="text-xs text-[var(--muted-foreground)] mt-1">
-            Foto atau pilih gambar struk Maintank. Sistem otomatis meluruskan perspektif dan membaca seluruh nilai ke tabel Fuel.
+            Foto langsung dengan kamera atau upload gambar struk Maintank. Sistem otomatis meluruskan perspektif dan membaca seluruh nilai ke tabel Fuel.
           </p>
         </div>
-        <label className="w-full py-3.5 px-4 rounded-xl bg-[var(--primary)] text-white text-sm font-bold flex items-center justify-center gap-2 cursor-pointer hover:opacity-90">
-          <Camera className="w-4 h-4" />
-          Ambil / Pilih Foto Nota
-          <input type="file" accept="image/*" onChange={handleFilePick} className="hidden" />
-        </label>
+
+        <input
+          ref={cameraInputRef}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          onChange={handleFilePick}
+          className="hidden"
+        />
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            disabled={cameraStarting}
+            onClick={handleOpenDirectCamera}
+            className="w-full py-3.5 px-4 rounded-xl bg-[var(--primary)] text-white text-sm font-bold flex items-center justify-center gap-2 cursor-pointer hover:opacity-90 disabled:opacity-60"
+          >
+            {cameraStarting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Camera className="w-4 h-4" />}
+            Foto Langsung
+          </button>
+
+          <label className="w-full py-3.5 px-4 rounded-xl border border-[var(--border)] bg-[var(--muted)]/40 hover:bg-[var(--muted)] text-sm font-bold flex items-center justify-center gap-2 cursor-pointer">
+            <Upload className="w-4 h-4" />
+            Upload Gambar
+            <input type="file" accept="image/*" onChange={handleFilePick} className="hidden" />
+          </label>
+        </div>
       </div>
     );
   }
